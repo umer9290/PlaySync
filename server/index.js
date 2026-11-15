@@ -25,6 +25,11 @@ app.get('/api/db-check', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log('Server running on http://localhost:' + PORT);
-});
+// only start listening when run directly, so tests can import app without starting it
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log('Server running on http://localhost:' + PORT);
+  });
+}
+
+module.exports = app;

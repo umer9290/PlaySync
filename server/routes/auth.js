@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const pool = require('../db');
 
 const router = express.Router();
+const { requireAuth } = require('../middleware/auth');
 
 function makeToken(user) {
   return jwt.sign(
@@ -77,6 +78,24 @@ router.post('/login', async (req, res) => {
       token: makeToken(user),
       user: { id: user.id, full_name: user.full_name, email: user.email, role: user.role },
     });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ message: 'Something went wrong' });
+  }
+});
+
+
+// returns the currently logged-in user (needs a valid token)
+router.get('/me', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT id, full_name, email, role FROM users WHERE id = $1',
+      [req.user.id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    res.json({ user: result.rows[0] });
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ message: 'Something went wrong' });

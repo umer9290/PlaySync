@@ -1,4 +1,4 @@
-const API_URL = 'http://localhost:5000';
+export const API_URL = 'http://localhost:5000';
 
 // small helper so every page calls the backend the same way
 export async function apiRequest(path, method = 'GET', body = null) {
@@ -20,7 +20,9 @@ export async function apiRequest(path, method = 'GET', body = null) {
   const data = await res.json();
 
   if (!res.ok) {
-    throw new Error(data.message || 'Something went wrong');
+    const error = new Error(data.message || 'Something went wrong');
+    error.status = res.status;
+    throw error;
   }
   return data;
 }

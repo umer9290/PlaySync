@@ -26,3 +26,24 @@ export async function apiRequest(path, method = 'GET', body = null) {
   }
   return data;
 }
+
+
+// for requests that send files. The browser sets the content type itself.
+export async function apiForm(path, method, formData) {
+  const token = localStorage.getItem('token');
+
+  const options = { method, headers: {}, body: formData };
+  if (token) {
+    options.headers.Authorization = 'Bearer ' + token;
+  }
+
+  const res = await fetch(API_URL + path, options);
+  const data = await res.json();
+
+  if (!res.ok) {
+    const error = new Error(data.message || 'Something went wrong');
+    error.status = res.status;
+    throw error;
+  }
+  return data;
+}

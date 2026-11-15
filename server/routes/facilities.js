@@ -229,6 +229,11 @@ router.get('/mine', requireAuth, requireRole('owner'), async (req, res) => {
   }
 });
 
+// the list of sports an owner can choose from
+router.get('/sports', (req, res) => {
+  res.json({ sports: SPORTS });
+});
+
 // one of the owner's facilities (used to fill the edit form)
 router.get('/:id', requireAuth, requireRole('owner'), loadOwnFacility, async (req, res) => {
   try {

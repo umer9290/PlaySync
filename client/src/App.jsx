@@ -1,9 +1,34 @@
-function App() {
-  return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-      <h1 className="text-4xl font-bold text-green-600">PlaySync</h1>
-    </div>
-  )
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from './context/AuthContext';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import MyFacilities from './pages/MyFacilities';
+
+// only lets a logged-in owner see the page
+function OwnerRoute({ children }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" />;
+  if (user.role !== 'owner') return <Navigate to="/" />;
+  return children;
 }
 
-export default App
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route
+        path="/my-facilities"
+        element={
+          <OwnerRoute>
+            <MyFacilities />
+          </OwnerRoute>
+        }
+      />
+    </Routes>
+  );
+}
+
+export default App;

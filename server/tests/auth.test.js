@@ -58,7 +58,84 @@ describe('Registration', () => {
       role: 'owner',
     });
     expect(res.statusCode).toBe(400);
-    expect(res.body.message).toBe('Password must be at least 8 characters and include a number');
+    expect(res.body.message).toBe('Password must be between 8 and 128 characters');
+  });
+
+  
+  test('TC-AUTH-19a: password with no letter is rejected', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'No Letter',
+      email: 'noletter_' + stamp + '@playsync-test.com',
+      password: '12345678',
+      role: 'owner',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('Password must include at least one letter');
+  });
+
+  test('TC-AUTH-19b: password with no number is rejected', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'No Number',
+      email: 'nonumber_' + stamp + '@playsync-test.com',
+      password: 'abcdefgh',
+      role: 'owner',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('Password must include at least one number');
+  });
+
+  test('TC-AUTH-19c: password cannot be the same as the email', async () => {
+    const sameEmail = 'same_' + stamp + '@playsync-test.com';
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Same Email',
+      email: sameEmail,
+      password: sameEmail,
+      role: 'owner',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('Password cannot be the same as your email');
+  });
+
+  test('TC-AUTH-19d: password longer than 128 characters is rejected', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Too Long',
+      email: 'toolong_' + stamp + '@playsync-test.com',
+      password: 'a1'.repeat(65),
+      role: 'owner',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('Password must be between 8 and 128 characters');
+  });
+
+  test('TC-AUTH-19e: a common password is rejected', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Common Pass',
+      email: 'common_' + stamp + '@playsync-test.com',
+      password: 'Password1',
+      role: 'owner',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('That password is too common, please choose another one');
+  });
+
+  test('TC-AUTH-19f: a password of exactly 8 characters is accepted', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Eight Chars',
+      email: 'eight_' + stamp + '@playsync-test.com',
+      password: 'abcdefg1',
+      role: 'owner',
+    });
+    expect(res.statusCode).toBe(201);
+  });
+
+  test('TC-AUTH-19g: a password of exactly 128 characters is accepted', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Long Pass',
+      email: 'long_' + stamp + '@playsync-test.com',
+      password: 'a1'.repeat(64),
+      role: 'owner',
+    });
+    expect(res.statusCode).toBe(201);
   });
 
   test('TC-AUTH-05: invalid email format is rejected', async () => {

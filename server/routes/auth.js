@@ -5,6 +5,7 @@ const pool = require('../db');
 
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
+const { checkPassword } = require('../utils/passwordPolicy');
 
 function makeToken(user) {
   return jwt.sign(
@@ -26,10 +27,9 @@ router.post('/register', async (req, res) => {
   if (!/^\S+@\S+\.\S+$/.test(email)) {
     return res.status(400).json({ message: 'Enter a valid email address' });
   }
-  if (password.length < 8 || !/\d/.test(password)) {
-    return res.status(400).json({
-      message: 'Password must be at least 8 characters and include a number',
-    });
+  const passwordError = checkPassword(password, email.trim());
+  if (passwordError) {
+    return res.status(400).json({ message: passwordError });
   }
 
   try {

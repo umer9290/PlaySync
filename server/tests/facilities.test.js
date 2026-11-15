@@ -205,3 +205,160 @@ describe('My facilities', () => {
     expect(res.body.facilities).toEqual([]);
   });
 });
+
+
+describe('Edit facility and photos', () => {
+  let facilityId;
+  let firstPhotoId;
+
+  // a fresh facility to edit
+  beforeAll(async () => {
+    const res = await addFacility(ownerToken, { name: 'Edit Arena' });
+    facilityId = res.body.facility.id;
+    firstPhotoId = res.body.facility.photos[0].id;
+  });
+
+  function editFacility(token, id, body) {
+    return request(app)
+      .put('/api/facilities/' + id)
+      .set('Authorization', 'Bearer ' + token)
+      .send(body);
+  }
+
+  function getFacility(token, id) {
+    return request(app)
+      .get('/api/facilities/' + id)
+      .set('Authorization', 'Bearer ' + token);
+  }
+
+  test('TC-FAC-18: owner can edit their own facility and it stays pending', async () => {
+    const res = await editFacility(ownerToken, facilityId, {
+      name: 'Edit Arena Renamed',
+      description: 'New description',
+      address: 'Block 9, DHA, Karachi',
+      pricePerSlot: 3500,
+      sports: ['Futsal'],
+      latitude: 24.8,
+      longitude: 67.1,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.facility.name).toBe('Edit Arena Renamed');
+    expect(res.body.facility.price_per_slot).toBe(3500);
+    expect(res.body.facility.sports).toEqual(['Futsal']);
+    expect(res.body.facility.approval_status).toBe('pending');
+  });
+
+  test('TC-FAC-19: an invalid edit leaves the saved values unchanged', async () => {
+    const res = await editFacility(ownerToken, facilityId, {
+      name: 'Should Not Save',
+      address: 'Somewhere',
+      pricePerSlot: -1,
+      sports: ['Futsal'],
+    });
+    expect(res.statusCode).toBe(400);
+
+    const check = await getFacility(ownerToken, facilityId);
+    expect(check.body.facility.name).toBe('Edit Arena Renamed');
+    expect(check.body.facility.price_per_slot).toBe(3500);
+  });
+
+  test("TC-FAC-20: another owner cannot view or edit this owner's facility", async () => {
+    const edit = await editFacility(otherOwnerToken, facilityId, {
+      name: 'Hijacked Arena',
+      address: 'Somewhere',
+      pricePerSlot: 1,
+      sports: ['Futsal'],
+    });
+    expect(edit.statusCode).toBe(403);
+    expect(edit.body.message).toBe('You can only manage your own facilities');
+
+    const view = await getFacility(otherOwnerToken, facilityId);
+    expect(view.statusCode).toBe(403);
+
+    const check = await getFacility(ownerToken, facilityId);
+    expect(check.body.facility.name).toBe('Edit Arena Renamed');
+  });
+
+  test('TC-FAC-22: a price of 0 is accepted', async () => {
+    const res = await editFacility(ownerToken, facilityId, {
+      name: 'Edit Arena Renamed',
+      address: 'Block 9, DHA, Karachi',
+      pricePerSlot: 0,
+      sports: ['Futsal'],
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.facility.price_per_slot).toBe(0);
+  });
+
+  test('TC-FAC-23: editing a facility that does not exist gives 404', async () => {
+    const res = await editFacility(ownerToken, 999999999, {
+      name: 'Nothing Here',
+      address: 'Nowhere',
+      pricePerSlot: 1,
+      sports: ['Futsal'],
+    });
+    expect(res.statusCode).toBe(404);
+  });
+
+  test('TC-FAC-24: adding photos keeps the valid ones and lists the rejected ones', async () => {
+    const res = await request(app)
+      .post('/api/facilities/' + facilityId + '/photos')
+      .set('Authorization', 'Bearer ' + ownerToken)
+      .attach('photos', png, 'second.png')
+      .attach('photos', Buffer.from('hello'), 'notes.txt');
+    expect(res.statusCode).toBe(201);
+    expect(res.body.facility.photos.length).toBe(2);
+    expect(res.body.rejected.length).toBe(1);
+    expect(res.body.rejected[0]).toContain('notes.txt');
+  });
+
+  test('TC-FAC-25: a facility cannot go over 10 photos', async () => {
+    let req = request(app)
+      .post('/api/facilities/' + facilityId + '/photos')
+      .set('Authorization', 'Bearer ' + ownerToken);
+    for (let i = 0; i < 10; i++) {
+      req = req.attach('photos', png, 'many' + i + '.png');
+    }
+    const res = await req;
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toContain('at most 10 photos');
+
+    const check = await getFacility(ownerToken, facilityId);
+    expect(check.body.facility.photos.length).toBe(2);
+  });
+
+  test('TC-FAC-26: owner can remove a photo', async () => {
+    const res = await request(app)
+      .delete('/api/facilities/' + facilityId + '/photos/' + firstPhotoId)
+      .set('Authorization', 'Bearer ' + ownerToken);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.facility.photos.length).toBe(1);
+  });
+
+  test('TC-FAC-27: the last photo cannot be removed', async () => {
+    const check = await getFacility(ownerToken, facilityId);
+    const lastPhotoId = check.body.facility.photos[0].id;
+
+    const res = await request(app)
+      .delete('/api/facilities/' + facilityId + '/photos/' + lastPhotoId)
+      .set('Authorization', 'Bearer ' + ownerToken);
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('A facility must keep at least one photo');
+  });
+
+  test("TC-FAC-28: another owner cannot add or remove this facility's photos", async () => {
+    const check = await getFacility(ownerToken, facilityId);
+    const photoId = check.body.facility.photos[0].id;
+
+    const add = await request(app)
+      .post('/api/facilities/' + facilityId + '/photos')
+      .set('Authorization', 'Bearer ' + otherOwnerToken)
+      .attach('photos', png, 'sneaky.png');
+    expect(add.statusCode).toBe(403);
+
+    const remove = await request(app)
+      .delete('/api/facilities/' + facilityId + '/photos/' + photoId)
+      .set('Authorization', 'Bearer ' + otherOwnerToken);
+    expect(remove.statusCode).toBe(403);
+  });
+});

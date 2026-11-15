@@ -361,4 +361,14 @@ describe('Edit facility and photos', () => {
       .set('Authorization', 'Bearer ' + otherOwnerToken);
     expect(remove.statusCode).toBe(403);
   });
+
+    test('TC-FAC-29: sports list is available to the form', async () => {
+    const res = await request(app)
+      .get('/api/facilities/sports')
+      .set('Authorization', 'Bearer ' + ownerToken);
+
+    expect(res.status).toBe(200);
+    expect(res.body.sports.length).toBe(10);
+    expect(res.body.sports).toContain('Padel');
+  });
 });

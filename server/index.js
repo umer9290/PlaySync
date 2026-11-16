@@ -4,6 +4,7 @@ const cors = require('cors');
 const pool = require('./db');
 const authRoutes = require('./routes/auth');
 const facilityRoutes = require('./routes/facilities');
+const slotRoutes = require('./routes/slots');
 const path = require('path');
 
 const app = express();
@@ -12,6 +13,7 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 app.use('/api/auth', authRoutes);
+app.use('/api/facilities/:facilityId/slots', slotRoutes);
 app.use('/api/facilities', facilityRoutes);
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 

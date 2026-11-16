@@ -129,6 +129,12 @@ function MyFacilities() {
                 >
                   Edit
                 </Link>
+                <Link
+                  to={'/facilities/' + f.id + '/slots'}
+                  className="inline-block mt-3 ml-4 text-sm text-green-700 font-medium"
+                >
+                  Manage slots
+                </Link>
               </div>
             </div>
           ))}

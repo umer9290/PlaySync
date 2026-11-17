@@ -6,12 +6,21 @@ import Register from './pages/Register';
 import MyFacilities from './pages/MyFacilities';
 import FacilityForm from './pages/FacilityForm';
 import ManageSlots from './pages/ManageSlots';
+import AdminFacilities from './pages/AdminFacilities';
 
 // only lets a logged-in owner see the page
 function OwnerRoute({ children }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" />;
   if (user.role !== 'owner') return <Navigate to="/" />;
+  return children;
+}
+
+// only lets a logged-in admin see the page
+function AdminRoute({ children }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" />;
+  if (user.role !== 'admin') return <Navigate to="/" />;
   return children;
 }
 
@@ -51,6 +60,15 @@ function App() {
           <OwnerRoute>
             <ManageSlots />
           </OwnerRoute>
+        }
+      />
+
+      <Route
+        path="/admin/facilities"
+        element={
+          <AdminRoute>
+            <AdminFacilities />
+          </AdminRoute>
         }
       />
     </Routes>

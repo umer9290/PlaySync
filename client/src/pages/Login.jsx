@@ -28,7 +28,14 @@ function Login() {
         password,
       });
       login(data.token, data.user);
-      navigate(data.user.role === 'owner' ? '/my-facilities' : '/');
+            // each role goes to its own page after logging in
+      if (data.user.role === 'admin') {
+        navigate('/admin/facilities');
+      } else if (data.user.role === 'owner') {
+        navigate('/my-facilities');
+      } else {
+        navigate('/');
+      }
     } catch (err) {
       setError(err.message);
     } finally {

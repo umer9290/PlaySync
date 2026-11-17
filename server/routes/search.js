@@ -132,4 +132,56 @@ router.get('/facilities', async (req, res) => {
   }
 });
 
+// GET /api/search/facilities/:id  (one approved facility with its upcoming slots)
+router.get('/facilities/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
+    return res.status(404).json({ message: 'Facility not found' });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT f.id, f.name, f.description, f.address, f.latitude, f.longitude, f.price_per_slot,
+              COALESCE((SELECT array_agg(s.sport ORDER BY s.sport)
+                        FROM facility_sports s WHERE s.facility_id = f.id), '{}') AS sports,
+              COALESCE((SELECT json_agg(json_build_object('id', p.id, 'url', p.url) ORDER BY p.sort_order, p.id)
+                        FROM facility_photos p WHERE p.facility_id = f.id), '[]'::json) AS photos
+       FROM facilities f
+       WHERE f.id = $1 AND f.approval_status = 'approved'`,
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'Facility not found' });
+    }
+
+    const row = result.rows[0];
+    const slotResult = await pool.query(
+      `SELECT id, start_time, end_time, status
+       FROM slots
+       WHERE facility_id = $1 AND end_time > now()
+       ORDER BY start_time`,
+      [id]
+    );
+
+    res.json({
+      facility: {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        address: row.address,
+        latitude: row.latitude === null ? null : Number(row.latitude),
+        longitude: row.longitude === null ? null : Number(row.longitude),
+        price_per_slot: Number(row.price_per_slot),
+        sports: row.sports,
+        photos: row.photos,
+        slots: slotResult.rows,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Something went wrong on the server' });
+  }
+});
+
 module.exports = router;

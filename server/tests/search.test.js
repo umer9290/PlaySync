@@ -218,3 +218,85 @@ describe('Facility search by distance', () => {
     expect(ids).not.toContain(pendingId);
   });
 });
+
+
+describe('Facility details', () => {
+  beforeAll(async () => {
+    // slots are inserted out of order on purpose, one is already over
+    await pool.query(
+      `INSERT INTO slots (facility_id, start_time, end_time, status) VALUES
+        ($1, now() + interval '1 day 1 hour', now() + interval '1 day 2 hours', 'closed'),
+        ($1, now() + interval '1 day', now() + interval '1 day 1 hour', 'available'),
+        ($1, now() + interval '1 day 2 hours', now() + interval '1 day 3 hours', 'booked'),
+        ($1, now() - interval '3 hours', now() - interval '2 hours', 'available')`,
+      [paddleId]
+    );
+  });
+
+  afterAll(async () => {
+    await pool.query('DELETE FROM slots WHERE facility_id = $1', [paddleId]);
+  });
+
+  function details(id) {
+    return request(app)
+      .get('/api/search/facilities/' + id)
+      .set('Authorization', 'Bearer ' + playerToken);
+  }
+
+  test('TC-SRCH-20: an approved facility is returned with its sports, photos and slots', async () => {
+    const res = await details(paddleId);
+    expect(res.statusCode).toBe(200);
+    const facility = res.body.facility;
+    expect(facility.id).toBe(paddleId);
+    expect(facility.name).toBe('srchtest Padel Court');
+    expect(facility.sports).toEqual(['Padel']);
+    expect(facility.photos.length).toBe(1);
+    expect(Array.isArray(facility.slots)).toBe(true);
+  });
+
+  test('TC-SRCH-21: slots are upcoming only, in order, with their status', async () => {
+    const res = await details(paddleId);
+    const slots = res.body.facility.slots;
+    expect(slots.length).toBe(3);
+    expect(slots.map((s) => s.status)).toEqual(['available', 'closed', 'booked']);
+    const starts = slots.map((s) => new Date(s.start_time).getTime());
+    expect(starts).toEqual([...starts].sort((a, b) => a - b));
+    expect(starts[0]).toBeGreaterThan(Date.now());
+  });
+
+  test('TC-SRCH-22: details show no owner and no approval status', async () => {
+    const res = await details(paddleId);
+    expect(res.body.facility.owner).toBeUndefined();
+    expect(res.body.facility.approval_status).toBeUndefined();
+  });
+
+  test('TC-SRCH-23: a pending facility gives 404', async () => {
+    const res = await details(pendingId);
+    expect(res.statusCode).toBe(404);
+    expect(res.body.message).toBe('Facility not found');
+  });
+
+  test('TC-SRCH-24: a blocked facility gives 404', async () => {
+    const res = await details(blockedId);
+    expect(res.statusCode).toBe(404);
+    expect(res.body.message).toBe('Facility not found');
+  });
+
+  test('TC-SRCH-25: a facility that does not exist gives 404', async () => {
+    const res = await details(999999999);
+    expect(res.statusCode).toBe(404);
+    expect(res.body.message).toBe('Facility not found');
+  });
+
+  test('TC-SRCH-26: an id that is not a number gives 404', async () => {
+    const res = await details('abc');
+    expect(res.statusCode).toBe(404);
+    expect(res.body.message).toBe('Facility not found');
+  });
+
+  test('TC-SRCH-27: details without logging in are blocked', async () => {
+    const res = await request(app).get('/api/search/facilities/' + paddleId);
+    expect(res.statusCode).toBe(401);
+    expect(res.body.message).toBe('Please log in first');
+  });
+});

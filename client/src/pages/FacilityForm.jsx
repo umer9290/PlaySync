@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest, apiForm, API_URL } from '../api';
 import { useAuth } from '../context/AuthContext';
+import MapPicker from '../components/MapPicker';
 
 const MAX_PHOTOS = 10;
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -259,28 +260,16 @@ function FacilityForm() {
             ))}
           </div>
 
-          <p className="text-sm font-medium mb-1">Map position (optional)</p>
-          <div className="grid grid-cols-2 gap-4 mb-1">
-            <input
-              type="number"
-              step="any"
-              placeholder="Latitude"
-              value={latitude}
-              onChange={(e) => setLatitude(e.target.value)}
-              className="border border-gray-300 rounded px-3 py-2"
-            />
-            <input
-              type="number"
-              step="any"
-              placeholder="Longitude"
-              value={longitude}
-              onChange={(e) => setLongitude(e.target.value)}
-              className="border border-gray-300 rounded px-3 py-2"
-            />
-          </div>
-          <p className="text-xs text-gray-500 mb-4">
-            You can leave this empty and add it later. A map picker is coming.
-          </p>
+          <p className="text-sm font-medium mb-1">Location on the map (optional)</p>
+          <MapPicker
+            latitude={latitude}
+            longitude={longitude}
+            address={address}
+            onChange={(lat, lng) => {
+              setLatitude(lat);
+              setLongitude(lng);
+            }}
+          />
 
           <p className="text-sm font-medium mb-2">Photos</p>
           {isEdit ? (

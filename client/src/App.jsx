@@ -7,6 +7,7 @@ import MyFacilities from './pages/MyFacilities';
 import FacilityForm from './pages/FacilityForm';
 import ManageSlots from './pages/ManageSlots';
 import AdminFacilities from './pages/AdminFacilities';
+import AdminUsers from './pages/AdminUsers';
 
 // only lets a logged-in owner see the page
 function OwnerRoute({ children }) {
@@ -68,6 +69,15 @@ function App() {
         element={
           <AdminRoute>
             <AdminFacilities />
+          </AdminRoute>
+        }
+      />
+
+      <Route
+        path="/admin/users"
+        element={
+          <AdminRoute>
+            <AdminUsers />
           </AdminRoute>
         }
       />

@@ -142,3 +142,79 @@ describe('Facility search', () => {
     expect(res.body.facilities).toEqual([]);
   });
 });
+
+
+describe('Facility search by distance', () => {
+  let noLocationId;
+
+  beforeAll(async () => {
+    const owner = await pool.query('SELECT id FROM users WHERE email = $1', ['owner' + DOMAIN]);
+    const ownerId = owner.rows[0].id;
+
+    // paddle court is in Clifton, football arena is in Gulshan (about 10 km away)
+    await pool.query('UPDATE facilities SET latitude = 24.8607, longitude = 67.0011 WHERE id = $1', [paddleId]);
+    await pool.query('UPDATE facilities SET latitude = 24.9056, longitude = 67.0822 WHERE id = $1', [footballId]);
+    // the pending facility also has a location, it must stay hidden
+    await pool.query('UPDATE facilities SET latitude = 24.8607, longitude = 67.0011 WHERE id = $1', [pendingId]);
+
+    noLocationId = await makeFacility(ownerId, 'srchtest No Location Hall', 'Nowhere', 1200, 'approved', 'Padel');
+  });
+
+  test('TC-SRCH-11: results are sorted nearest first and show the distance', async () => {
+    const res = await search('?q=srchtest&lat=24.86&lng=67.00');
+    expect(res.statusCode).toBe(200);
+    const ids = res.body.facilities.map((f) => f.id);
+    expect(ids).toEqual([paddleId, footballId]);
+    expect(res.body.facilities[0].distance_km).toBeLessThan(1);
+    expect(res.body.facilities[1].distance_km).toBeGreaterThan(5);
+  });
+
+  test('TC-SRCH-12: radius keeps only facilities inside it', async () => {
+    const res = await search('?q=srchtest&lat=24.86&lng=67.00&radius_km=5');
+    expect(res.statusCode).toBe(200);
+    expect(res.body.facilities.map((f) => f.id)).toEqual([paddleId]);
+  });
+
+  test('TC-SRCH-13: a far away point with a small radius finds nothing', async () => {
+    const res = await search('?q=srchtest&lat=31.52&lng=74.35&radius_km=5');
+    expect(res.statusCode).toBe(200);
+    expect(res.body.facilities).toEqual([]);
+  });
+
+  test('TC-SRCH-14: facilities without a location are left out of a distance search', async () => {
+    const res = await search('?q=srchtest&lat=24.86&lng=67.00');
+    const ids = res.body.facilities.map((f) => f.id);
+    expect(ids).not.toContain(noLocationId);
+  });
+
+  test('TC-SRCH-15: without a location the same facility is listed with no distance', async () => {
+    const res = await search('?q=srchtest');
+    const found = res.body.facilities.find((f) => f.id === noLocationId);
+    expect(found).toBeDefined();
+    expect(found.distance_km).toBeNull();
+  });
+
+  test('TC-SRCH-16: latitude without longitude is refused', async () => {
+    const res = await search('?lat=24.86');
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('Location must have a valid latitude and longitude');
+  });
+
+  test('TC-SRCH-17: radius without a location is refused', async () => {
+    const res = await search('?radius_km=5');
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('Distance search needs your location');
+  });
+
+  test('TC-SRCH-18: radius of 0 is refused', async () => {
+    const res = await search('?lat=24.86&lng=67.00&radius_km=0');
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('Distance must be a number above 0');
+  });
+
+  test('TC-SRCH-19: a pending facility stays hidden even in a distance search', async () => {
+    const res = await search('?q=srchtest&lat=24.86&lng=67.00&radius_km=50');
+    const ids = res.body.facilities.map((f) => f.id);
+    expect(ids).not.toContain(pendingId);
+  });
+});

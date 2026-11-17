@@ -6,9 +6,9 @@ const router = express.Router();
 
 router.use(requireAuth);
 
-// GET /api/search/facilities?q=...&sport=...&min_price=...&max_price=...
+// GET /api/search/facilities?q=...&sport=...&min_price=...&max_price=...&lat=...&lng=...&radius_km=...
 router.get('/facilities', async (req, res) => {
-  const { q, sport, min_price, max_price } = req.query;
+  const { q, sport, min_price, max_price, lat, lng, radius_km } = req.query;
 
   const conditions = ["f.approval_status = 'approved'"];
   const values = [];
@@ -53,15 +53,62 @@ router.get('/facilities', async (req, res) => {
     return res.status(400).json({ message: 'Minimum price cannot be more than the maximum price' });
   }
 
+  let distanceSql = 'NULL::float';
+  let hasLocation = false;
+
+  const hasLat = lat !== undefined && lat !== '';
+  const hasLng = lng !== undefined && lng !== '';
+
+  if (hasLat || hasLng) {
+    const latNum = Number(lat);
+    const lngNum = Number(lng);
+    if (
+      !hasLat ||
+      !hasLng ||
+      Number.isNaN(latNum) ||
+      Number.isNaN(lngNum) ||
+      latNum < -90 ||
+      latNum > 90 ||
+      lngNum < -180 ||
+      lngNum > 180
+    ) {
+      return res.status(400).json({ message: 'Location must have a valid latitude and longitude' });
+    }
+
+    hasLocation = true;
+    values.push(latNum);
+    const latIndex = values.length;
+    values.push(lngNum);
+    const lngIndex = values.length;
+
+    distanceSql = `(6371 * acos(LEAST(1, cos(radians($${latIndex}::float)) * cos(radians(f.latitude)) * cos(radians(f.longitude) - radians($${lngIndex}::float)) + sin(radians($${latIndex}::float)) * sin(radians(f.latitude)))))`;
+    conditions.push('f.latitude IS NOT NULL AND f.longitude IS NOT NULL');
+  }
+
+  if (radius_km !== undefined && radius_km !== '') {
+    if (!hasLocation) {
+      return res.status(400).json({ message: 'Distance search needs your location' });
+    }
+    const radius = Number(radius_km);
+    if (Number.isNaN(radius) || radius <= 0) {
+      return res.status(400).json({ message: 'Distance must be a number above 0' });
+    }
+    values.push(radius);
+    conditions.push(`${distanceSql} <= $${values.length}::float`);
+  }
+
+  const orderBy = hasLocation ? 'distance_km, f.name' : 'f.name';
+
   const sql = `
     SELECT f.id, f.name, f.description, f.address, f.latitude, f.longitude, f.price_per_slot,
+           ${distanceSql} AS distance_km,
            COALESCE((SELECT array_agg(s.sport ORDER BY s.sport)
                      FROM facility_sports s WHERE s.facility_id = f.id), '{}') AS sports,
            COALESCE((SELECT json_agg(json_build_object('id', p.id, 'url', p.url) ORDER BY p.sort_order, p.id)
                      FROM facility_photos p WHERE p.facility_id = f.id), '[]'::json) AS photos
     FROM facilities f
     WHERE ${conditions.join(' AND ')}
-    ORDER BY f.name
+    ORDER BY ${orderBy}
   `;
 
   try {
@@ -74,6 +121,7 @@ router.get('/facilities', async (req, res) => {
       latitude: row.latitude === null ? null : Number(row.latitude),
       longitude: row.longitude === null ? null : Number(row.longitude),
       price_per_slot: Number(row.price_per_slot),
+      distance_km: row.distance_km === null ? null : Math.round(row.distance_km * 10) / 10,
       sports: row.sports,
       photos: row.photos,
     }));

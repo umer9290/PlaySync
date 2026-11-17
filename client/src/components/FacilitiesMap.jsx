@@ -1,15 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-
-L.Icon.Default.mergeOptions({
-  iconUrl: markerIcon,
-  iconRetinaUrl: markerIcon2x,
-  shadowUrl: markerShadow,
-});
+import { greenIcon } from './greenMarker';
 
 const KARACHI = [24.8607, 67.0011];
 
@@ -63,7 +55,13 @@ function FacilitiesMap({ facilities, userLocation, onOpen }) {
       button.onclick = () => onOpen(f.id);
       box.append(title, price, button);
 
-      L.marker([f.latitude, f.longitude]).bindPopup(box).addTo(layer);
+        const label = document.createElement('span');
+      label.textContent = f.name;
+
+      L.marker([f.latitude, f.longitude], { icon: greenIcon })
+        .bindPopup(box)
+        .bindTooltip(label)
+        .addTo(layer);
       points.push([f.latitude, f.longitude]);
     });
 

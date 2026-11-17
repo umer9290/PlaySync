@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-
-// the default pin picture breaks with Vite, so we point it to the files ourselves
-L.Icon.Default.mergeOptions({
-  iconUrl: markerIcon,
-  iconRetinaUrl: markerIcon2x,
-  shadowUrl: markerShadow,
-});
+import { greenIcon } from './greenMarker';
 
 const KARACHI = [24.8607, 67.0011];
 
@@ -34,7 +25,7 @@ function MapPicker({ latitude, longitude, address, onChange }) {
     if (markerRef.current) {
       markerRef.current.setLatLng([lat, lng]);
     } else {
-      const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+      const marker = L.marker([lat, lng], { draggable: true, icon: greenIcon }).addTo(map);
       marker.on('dragend', () => {
         const p = marker.getLatLng();
         sendPosition(p.lat, p.lng);
@@ -63,7 +54,7 @@ function MapPicker({ latitude, longitude, address, onChange }) {
 
     // edit mode: show the saved pin
     if (hasPin) {
-      const marker = L.marker(start, { draggable: true }).addTo(map);
+      const marker = L.marker(start, { draggable: true, icon: greenIcon }).addTo(map);
       marker.on('dragend', () => {
         const p = marker.getLatLng();
         sendPosition(p.lat, p.lng);

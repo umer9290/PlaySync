@@ -2,17 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+import { greenIcon } from '../components/greenMarker';
 import { apiRequest, API_URL } from '../api';
 import { useAuth } from '../context/AuthContext';
-
-L.Icon.Default.mergeOptions({
-  iconUrl: markerIcon,
-  iconRetinaUrl: markerIcon2x,
-  shadowUrl: markerShadow,
-});
 
 const statusStyles = {
   available: 'bg-green-100 text-green-800',
@@ -22,7 +14,8 @@ const statusStyles = {
 };
 
 // small read-only map with one pin
-function FacilityMap({ latitude, longitude }) {
+// small read-only map with one pin and the facility name next to it
+function FacilityMap({ latitude, longitude, name }) {
   const mapDiv = useRef(null);
 
   useEffect(() => {
@@ -31,9 +24,17 @@ function FacilityMap({ latitude, longitude }) {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
-    L.marker([latitude, longitude]).addTo(map);
+
+    // the label is a plain text element so a facility name can never inject html
+    const label = document.createElement('span');
+    label.textContent = name;
+
+    L.marker([latitude, longitude], { icon: greenIcon })
+      .bindTooltip(label, { permanent: true, direction: 'right' })
+      .addTo(map);
+
     return () => map.remove();
-  }, [latitude, longitude]);
+  }, [latitude, longitude, name]);
 
   return (
     <div
@@ -184,7 +185,7 @@ function FacilityDetails() {
             {facility.latitude !== null && facility.longitude !== null && (
               <div className="bg-white rounded-lg shadow p-6 mt-6">
                 <h3 className="text-lg font-bold mb-3">Location</h3>
-                <FacilityMap latitude={facility.latitude} longitude={facility.longitude} />
+                <FacilityMap latitude={facility.latitude} longitude={facility.longitude} name={facility.name} />
               </div>
             )}
 

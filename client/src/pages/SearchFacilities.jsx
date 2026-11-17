@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest, API_URL } from '../api';
 import { useAuth } from '../context/AuthContext';
+import FacilitiesMap from '../components/FacilitiesMap';
 
 function SearchFacilities() {
   const { user, logout } = useAuth();
@@ -15,6 +16,7 @@ function SearchFacilities() {
   const [location, setLocation] = useState(null); // { lat, lng } once the player shares it
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState('');
+    const [showMap, setShowMap] = useState(false);
 
   const [sportOptions, setSportOptions] = useState([]);
   const [facilities, setFacilities] = useState([]);
@@ -227,8 +229,25 @@ function SearchFacilities() {
           </div>
         )}
 
-        {!loading && facilities.length > 0 && (
-          <p className="text-sm text-gray-600 mb-3">{facilities.length} found</p>
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-sm text-gray-600">
+            {!loading && facilities.length > 0 ? facilities.length + ' found' : ''}
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowMap(!showMap)}
+            className="text-sm text-green-700 font-medium"
+          >
+            {showMap ? 'Hide map' : 'Show map'}
+          </button>
+        </div>
+
+        {showMap && (
+          <FacilitiesMap
+            facilities={facilities}
+            userLocation={location}
+            onOpen={(id) => navigate('/facilities/' + id + '/view')}
+          />
         )}
 
         <div className="space-y-4">

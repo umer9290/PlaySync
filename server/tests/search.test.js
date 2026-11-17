@@ -300,3 +300,22 @@ describe('Facility details', () => {
     expect(res.body.message).toBe('Please log in first');
   });
 });
+
+
+describe('Sports list for the filter', () => {
+  test('TC-SRCH-28: the filter gets the full sports list', async () => {
+    const { SPORTS } = require('../utils/sports');
+    const res = await request(app)
+      .get('/api/search/sports')
+      .set('Authorization', 'Bearer ' + playerToken);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.sports).toEqual(SPORTS);
+    expect(res.body.sports).toContain('Padel');
+  });
+
+  test('TC-SRCH-29: the sports list needs a login', async () => {
+    const res = await request(app).get('/api/search/sports');
+    expect(res.statusCode).toBe(401);
+    expect(res.body.message).toBe('Please log in first');
+  });
+});

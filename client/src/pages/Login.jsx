@@ -34,7 +34,7 @@ function Login() {
       } else if (data.user.role === 'owner') {
         navigate('/my-facilities');
       } else {
-        navigate('/');
+        navigate('/search');
       }
     } catch (err) {
       setError(err.message);

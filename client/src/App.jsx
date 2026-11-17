@@ -8,12 +8,20 @@ import FacilityForm from './pages/FacilityForm';
 import ManageSlots from './pages/ManageSlots';
 import AdminFacilities from './pages/AdminFacilities';
 import AdminUsers from './pages/AdminUsers';
+import SearchFacilities from './pages/SearchFacilities';
+
+// the page each role starts on
+function homeFor(role) {
+  if (role === 'admin') return '/admin/facilities';
+  if (role === 'owner') return '/my-facilities';
+  return '/search';
+}
 
 // only lets a logged-in owner see the page
 function OwnerRoute({ children }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" />;
-  if (user.role !== 'owner') return <Navigate to="/" />;
+  if (user.role !== 'owner') return <Navigate to={homeFor(user.role)} />;
   return children;
 }
 
@@ -21,7 +29,15 @@ function OwnerRoute({ children }) {
 function AdminRoute({ children }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" />;
-  if (user.role !== 'admin') return <Navigate to="/" />;
+  if (user.role !== 'admin') return <Navigate to={homeFor(user.role)} />;
+  return children;
+}
+
+// only lets a logged-in player see the page
+function PlayerRoute({ children }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" />;
+  if (user.role !== 'player') return <Navigate to={homeFor(user.role)} />;
   return children;
 }
 
@@ -31,6 +47,14 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route
+        path="/search"
+        element={
+          <PlayerRoute>
+            <SearchFacilities />
+          </PlayerRoute>
+        }
+      />
       <Route
         path="/my-facilities"
         element={

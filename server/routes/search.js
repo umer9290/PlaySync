@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { SPORTS } = require('../utils/sports');
 
 const router = express.Router();
 
@@ -182,6 +183,12 @@ router.get('/facilities/:id', async (req, res) => {
     console.error(err);
     res.status(500).json({ message: 'Something went wrong on the server' });
   }
+});
+
+// GET /api/search/sports  (sports offered by approved facilities, for the filter box)
+// GET /api/search/sports  (the full sports list, for the filter box)
+router.get('/sports', (req, res) => {
+  res.json({ sports: SPORTS });
 });
 
 module.exports = router;

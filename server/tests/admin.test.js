@@ -269,6 +269,18 @@ describe('Admin: facilities', () => {
     expect(odd.statusCode).toBe(400);
     expect(odd.body.message).toBe('Status must be approved, rejected or blocked');
   });
+
+    test('TC-ADM-25: the approval queue lists pending facilities oldest first', async () => {
+    const oldId = await makeFacility('Old Pending Arena');
+    await pool.query("UPDATE facilities SET created_at = now() - interval '3 days' WHERE id = $1", [
+      oldId,
+    ]);
+
+    const res = await adminGet('/api/admin/facilities?status=pending');
+    expect(res.statusCode).toBe(200);
+    const ids = res.body.facilities.map((f) => f.id);
+    expect(ids.indexOf(oldId)).toBeLessThan(ids.indexOf(blockId));
+  });
 });
 
 describe('Admin: users', () => {

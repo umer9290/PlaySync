@@ -62,7 +62,7 @@ router.get('/facilities', async (req, res) => {
     const result = await pool.query(
       FACILITY_QUERY +
         where +
-        " ORDER BY (f.approval_status = 'pending') DESC, f.created_at DESC",
+            " ORDER BY (f.approval_status = 'pending') DESC, CASE WHEN f.approval_status = 'pending' THEN f.created_at END ASC, f.created_at DESC",
       params
     );
     res.json({ facilities: result.rows.map(formatFacility) });

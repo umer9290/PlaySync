@@ -1,0 +1,231 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+import { apiRequest, API_URL } from '../api';
+import { useAuth } from '../context/AuthContext';
+
+L.Icon.Default.mergeOptions({
+  iconUrl: markerIcon,
+  iconRetinaUrl: markerIcon2x,
+  shadowUrl: markerShadow,
+});
+
+const statusStyles = {
+  available: 'bg-green-100 text-green-800',
+  booked: 'bg-blue-100 text-blue-800',
+  held: 'bg-yellow-100 text-yellow-800',
+  closed: 'bg-gray-200 text-gray-700',
+};
+
+// small read-only map with one pin
+function FacilityMap({ latitude, longitude }) {
+  const mapDiv = useRef(null);
+
+  useEffect(() => {
+    const map = L.map(mapDiv.current).setView([latitude, longitude], 15);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map);
+    L.marker([latitude, longitude]).addTo(map);
+    return () => map.remove();
+  }, [latitude, longitude]);
+
+  return (
+    <div
+      ref={mapDiv}
+      className="relative z-0 w-full rounded border border-gray-300"
+      style={{ height: '260px' }}
+    />
+  );
+}
+
+// the browser shows the times in the visitor's own time zone
+function dayLabel(iso) {
+  return new Date(iso).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function timeLabel(iso) {
+  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+function FacilityDetails() {
+  const { id } = useParams();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const [facility, setFacility] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [photoIndex, setPhotoIndex] = useState(0);
+
+  useEffect(() => {
+    apiRequest('/api/search/facilities/' + id)
+      .then((data) => setFacility(data.facility))
+      .catch((err) => {
+        if (err.status === 401) {
+          logout();
+          navigate('/login');
+        } else {
+          setError(err.message);
+        }
+      })
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  function handleLogout() {
+    logout();
+    navigate('/login');
+  }
+
+  // group the slots by date, they already come sorted
+  const days = [];
+  if (facility) {
+    facility.slots.forEach((slot) => {
+      const label = dayLabel(slot.start_time);
+      let day = days.find((d) => d.label === label);
+      if (!day) {
+        day = { label, slots: [] };
+        days.push(day);
+      }
+      day.slots.push(slot);
+    });
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      <header className="bg-white shadow">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+          <h1 className="text-xl font-bold text-green-700">PlaySync</h1>
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-gray-600">{user.full_name}</span>
+            <button
+              onClick={handleLogout}
+              className="text-sm bg-gray-800 text-white px-3 py-1 rounded"
+            >
+              Log out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        <Link to="/search" className="text-sm text-green-700 font-medium">
+          &larr; Back to search
+        </Link>
+
+        {loading && <p className="text-gray-500 mt-4">Loading...</p>}
+
+        {error && (
+          <div className="bg-white rounded-lg shadow p-10 text-center mt-4">
+            <p className="text-lg font-medium mb-1">{error}</p>
+            <p className="text-gray-500">This facility may have been removed or is not available.</p>
+          </div>
+        )}
+
+        {facility && (
+          <div className="mt-4">
+            <div className="bg-white rounded-lg shadow overflow-hidden">
+              {facility.photos.length > 0 && (
+                <div>
+                  <img
+                    src={API_URL + facility.photos[photoIndex].url}
+                    alt={facility.name}
+                    className="w-full h-72 object-cover"
+                  />
+                  {facility.photos.length > 1 && (
+                    <div className="flex gap-2 p-2 overflow-x-auto">
+                      {facility.photos.map((p, i) => (
+                        <img
+                          key={p.id}
+                          src={API_URL + p.url}
+                          alt=""
+                          onClick={() => setPhotoIndex(i)}
+                          className={
+                            'w-20 h-14 object-cover rounded cursor-pointer ' +
+                            (i === photoIndex ? 'ring-2 ring-green-600' : 'opacity-70')
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="p-6">
+                <h2 className="text-2xl font-bold">{facility.name}</h2>
+                <p className="text-gray-600 mt-1">{facility.address}</p>
+                <p className="mt-2 font-medium">
+                  PKR {facility.price_per_slot.toLocaleString()} per slot
+                </p>
+                <div className="flex flex-wrap gap-1 mt-3">
+                  {facility.sports.map((s) => (
+                    <span key={s} className="text-xs bg-gray-100 px-2 py-1 rounded">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+                {facility.description && (
+                  <p className="text-sm text-gray-700 mt-4">{facility.description}</p>
+                )}
+              </div>
+            </div>
+
+            {facility.latitude !== null && facility.longitude !== null && (
+              <div className="bg-white rounded-lg shadow p-6 mt-6">
+                <h3 className="text-lg font-bold mb-3">Location</h3>
+                <FacilityMap latitude={facility.latitude} longitude={facility.longitude} />
+              </div>
+            )}
+
+            <div className="bg-white rounded-lg shadow p-6 mt-6">
+              <h3 className="text-lg font-bold mb-3">Upcoming slots</h3>
+
+              {days.length === 0 && (
+                <p className="text-gray-500">The owner has not added any upcoming slots yet.</p>
+              )}
+
+              {days.map((day) => (
+                <div key={day.label} className="mb-5">
+                  <p className="font-medium mb-2">{day.label}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {day.slots.map((slot) => (
+                      <div
+                        key={slot.id}
+                        className={
+                          'text-sm px-3 py-2 rounded ' +
+                          (statusStyles[slot.status] || 'bg-gray-100')
+                        }
+                      >
+                        <span className="font-medium">
+                          {timeLabel(slot.start_time)} - {timeLabel(slot.end_time)}
+                        </span>
+                        <span className="ml-2 capitalize">{slot.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <p className="text-xs text-gray-500">
+                Booking comes in a later sprint. For now you can see which slots are free.
+              </p>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default FacilityDetails;

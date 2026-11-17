@@ -9,6 +9,7 @@ import ManageSlots from './pages/ManageSlots';
 import AdminFacilities from './pages/AdminFacilities';
 import AdminUsers from './pages/AdminUsers';
 import SearchFacilities from './pages/SearchFacilities';
+import FacilityDetails from './pages/FacilityDetails';
 
 // the page each role starts on
 function homeFor(role) {
@@ -52,6 +53,14 @@ function App() {
         element={
           <PlayerRoute>
             <SearchFacilities />
+          </PlayerRoute>
+        }
+      />
+      <Route
+        path="/facilities/:id/view"
+        element={
+          <PlayerRoute>
+            <FacilityDetails />
           </PlayerRoute>
         }
       />

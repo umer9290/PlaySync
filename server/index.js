@@ -6,6 +6,7 @@ const authRoutes = require('./routes/auth');
 const facilityRoutes = require('./routes/facilities');
 const slotRoutes = require('./routes/slots');
 const adminRoutes = require('./routes/admin');
+const searchRoutes = require('./routes/search');
 const path = require('path');
 
 const app = express();
@@ -18,6 +19,7 @@ app.use('/api/facilities/:facilityId/slots', slotRoutes);
 app.use('/api/facilities', facilityRoutes);
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/admin', adminRoutes);
+app.use('/api/search', searchRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'PlaySync server is running!' });

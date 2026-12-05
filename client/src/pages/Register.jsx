@@ -29,15 +29,15 @@ function Register() {
       return;
     }
 
-        // phone is optional, but if it is typed it must look like a phone number
+        // phone is optional: 03001234567 or +92 300 1234567
     if (phone.trim() !== '') {
-      if (!/^[+\d\s\-()]+$/.test(phone.trim())) {
-        setError('Phone number can only have digits, spaces, +, - and brackets');
+      if (!/^[\d\s+-]+$/.test(phone.trim())) {
+        setError('Phone number can only have digits, spaces, dashes and a leading +');
         return;
       }
-      const digits = phone.replace(/\D/g, '');
-      if (digits.length < 7 || digits.length > 15) {
-        setError('Enter a valid phone number (7 to 15 digits)');
+      const cleaned = phone.replace(/[\s-]/g, '');
+      if (!/^(03\d{9}|\+923\d{9})$/.test(cleaned)) {
+        setError('Enter a phone number like 03001234567 or +92 300 1234567');
         return;
       }
     }
@@ -98,9 +98,13 @@ function Register() {
           type="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
-          placeholder="e.g. 0300 1234567"
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+          placeholder="e.g. 03001234567"
+          className="w-full border border-gray-300 rounded px-3 py-2 mb-1"
         />
+
+        <p className="text-xs text-gray-500 mb-4">
+          Format: 03001234567 or +92 300 1234567
+        </p>
 
         <label className="block text-sm font-medium mb-1">Password</label>
         <input

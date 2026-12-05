@@ -244,9 +244,10 @@ describe('Token check (protected route)', () => {
 describe('Phone number (optional)', () => {
   const phoneEmail = 'phone_' + stamp + '@playsync-test.com';
   const badPhoneEmail = 'badphone_' + stamp + '@playsync-test.com';
+  const formatMessage = 'Enter a phone number like 03001234567 or +92 300 1234567';
   let phoneToken;
 
-  test('TC-PHN-01: phone is saved without spaces and dashes', async () => {
+  test('TC-PHN-01: a local number is saved without spaces and dashes', async () => {
     const res = await request(app).post('/api/auth/register').send({
       fullName: 'Phone User',
       email: phoneEmail,
@@ -282,7 +283,7 @@ describe('Phone number (optional)', () => {
     expect(res.body.user.phone).toBeNull();
   });
 
-  test('TC-PHN-04: a number starting with + is accepted', async () => {
+  test('TC-PHN-04: a +92 number is accepted and saved without spaces', async () => {
     const res = await request(app).post('/api/auth/register').send({
       fullName: 'Plus Phone',
       email: 'plusphone_' + stamp + '@playsync-test.com',
@@ -304,7 +305,7 @@ describe('Phone number (optional)', () => {
     });
     expect(res.statusCode).toBe(400);
     expect(res.body.message).toBe(
-      'Phone number can only have digits, spaces, +, - and brackets'
+      'Phone number can only have digits, spaces, dashes and a leading +'
     );
   });
 
@@ -317,7 +318,7 @@ describe('Phone number (optional)', () => {
       phone: '123',
     });
     expect(res.statusCode).toBe(400);
-    expect(res.body.message).toBe('Enter a valid phone number (7 to 15 digits)');
+    expect(res.body.message).toBe(formatMessage);
   });
 
   test('TC-PHN-07: a phone that is too long is rejected', async () => {
@@ -329,7 +330,7 @@ describe('Phone number (optional)', () => {
       phone: '1'.repeat(16),
     });
     expect(res.statusCode).toBe(400);
-    expect(res.body.message).toBe('Enter a valid phone number (7 to 15 digits)');
+    expect(res.body.message).toBe(formatMessage);
   });
 
   test('TC-PHN-08: a rejected phone does not create an account', async () => {
@@ -352,5 +353,41 @@ describe('Phone number (optional)', () => {
       .set('Authorization', 'Bearer ' + phoneToken);
     expect(res.statusCode).toBe(200);
     expect(res.body.user.phone).toBe('03001234567');
+  });
+
+  test('TC-PHN-11: a local number with 10 digits is rejected', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Ten Digits',
+      email: 'tendigits_' + stamp + '@playsync-test.com',
+      password: password,
+      role: 'player',
+      phone: '0300123456',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe(formatMessage);
+  });
+
+  test('TC-PHN-12: a local number with 12 digits is rejected', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Twelve Digits',
+      email: 'twelvedigits_' + stamp + '@playsync-test.com',
+      password: password,
+      role: 'player',
+      phone: '030012345678',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe(formatMessage);
+  });
+
+  test('TC-PHN-13: a +92 number with an extra 0 is rejected', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Extra Zero',
+      email: 'extrazero_' + stamp + '@playsync-test.com',
+      password: password,
+      role: 'player',
+      phone: '+92 0300 1234567',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe(formatMessage);
   });
 });

@@ -162,4 +162,28 @@ router.patch('/:id/cancel', requireAuth, requireRole('player'), async (req, res)
   }
 });
 
+// an owner sees the bookings made at their own facilities, with the player's contact details
+router.get('/owner', requireAuth, requireRole('owner'), async (req, res) => {
+  try {
+    await expireHolds(pool);
+    const result = await pool.query(
+      `SELECT b.id, b.status, b.price, b.created_at, b.cancelled_at,
+              b.slot_id, b.facility_id, f.name AS facility_name,
+              s.start_time, s.end_time,
+              u.full_name AS player_name, u.email AS player_email, u.phone AS player_phone
+       FROM bookings b
+       JOIN slots s ON s.id = b.slot_id
+       JOIN facilities f ON f.id = b.facility_id
+       JOIN users u ON u.id = b.player_id
+       WHERE f.owner_id = $1
+       ORDER BY b.created_at DESC`,
+      [req.user.id]
+    );
+    res.json({ bookings: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Something went wrong on the server' });
+  }
+});
+
 module.exports = router;

@@ -240,3 +240,117 @@ describe('Token check (protected route)', () => {
     expect(res.body.user.role).toBe('owner');
   });
 });
+
+describe('Phone number (optional)', () => {
+  const phoneEmail = 'phone_' + stamp + '@playsync-test.com';
+  const badPhoneEmail = 'badphone_' + stamp + '@playsync-test.com';
+  let phoneToken;
+
+  test('TC-PHN-01: phone is saved without spaces and dashes', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Phone User',
+      email: phoneEmail,
+      password: password,
+      role: 'player',
+      phone: '0300 123-4567',
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.body.user.phone).toBe('03001234567');
+    phoneToken = res.body.token;
+  });
+
+  test('TC-PHN-02: registering without a phone works and phone is null', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'No Phone',
+      email: 'nophone_' + stamp + '@playsync-test.com',
+      password: password,
+      role: 'owner',
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.body.user.phone).toBeNull();
+  });
+
+  test('TC-PHN-03: an empty phone is saved as null', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Empty Phone',
+      email: 'emptyphone_' + stamp + '@playsync-test.com',
+      password: password,
+      role: 'player',
+      phone: '',
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.body.user.phone).toBeNull();
+  });
+
+  test('TC-PHN-04: a number starting with + is accepted', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Plus Phone',
+      email: 'plusphone_' + stamp + '@playsync-test.com',
+      password: password,
+      role: 'owner',
+      phone: '+92 300 1234567',
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.body.user.phone).toBe('+923001234567');
+  });
+
+  test('TC-PHN-05: letters in the phone are rejected', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Bad Phone',
+      email: badPhoneEmail,
+      password: password,
+      role: 'player',
+      phone: 'abc',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe(
+      'Phone number can only have digits, spaces, +, - and brackets'
+    );
+  });
+
+  test('TC-PHN-06: a phone that is too short is rejected', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Short Phone',
+      email: 'shortphone_' + stamp + '@playsync-test.com',
+      password: password,
+      role: 'player',
+      phone: '123',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('Enter a valid phone number (7 to 15 digits)');
+  });
+
+  test('TC-PHN-07: a phone that is too long is rejected', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      fullName: 'Long Phone',
+      email: 'longphone_' + stamp + '@playsync-test.com',
+      password: password,
+      role: 'player',
+      phone: '1'.repeat(16),
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe('Enter a valid phone number (7 to 15 digits)');
+  });
+
+  test('TC-PHN-08: a rejected phone does not create an account', async () => {
+    const result = await pool.query('SELECT id FROM users WHERE email = $1', [badPhoneEmail]);
+    expect(result.rows.length).toBe(0);
+  });
+
+  test('TC-PHN-09: the phone is returned when the user logs in', async () => {
+    const res = await request(app).post('/api/auth/login').send({
+      email: phoneEmail,
+      password: password,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.user.phone).toBe('03001234567');
+  });
+
+  test('TC-PHN-10: the phone is returned by /api/auth/me', async () => {
+    const res = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer ' + phoneToken);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.user.phone).toBe('03001234567');
+  });
+});

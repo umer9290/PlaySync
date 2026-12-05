@@ -6,6 +6,7 @@ const pool = require('../db');
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
 const { checkPassword } = require('../utils/passwordPolicy');
+const { checkPhone } = require('../utils/phoneCheck');
 
 function makeToken(user) {
   return jwt.sign(
@@ -16,7 +17,7 @@ function makeToken(user) {
 }
 
 router.post('/register', async (req, res) => {
-  const { fullName, email, password, role } = req.body;
+  const { fullName, email, password, role, phone } = req.body;
 
   if (!fullName || !email || !password || !role) {
     return res.status(400).json({ message: 'All fields are required' });
@@ -31,14 +32,18 @@ router.post('/register', async (req, res) => {
   if (passwordError) {
     return res.status(400).json({ message: passwordError });
   }
+  const { error: phoneError, value: cleanPhone } = checkPhone(phone);
+  if (phoneError) {
+    return res.status(400).json({ message: phoneError });
+}
 
   try {
     const hash = await bcrypt.hash(password, 10);
     const result = await pool.query(
-      `INSERT INTO users (full_name, email, password_hash, role)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, full_name, email, role`,
-      [fullName.trim(), email.trim(), hash, role]
+      `INSERT INTO users (full_name, email, password_hash, role, phone)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, full_name, email, role, phone`,
+      [fullName.trim(), email.trim(), hash, role, cleanPhone]
     );
     const user = result.rows[0];
     res.status(201).json({ token: makeToken(user), user });
@@ -76,7 +81,7 @@ router.post('/login', async (req, res) => {
 
     res.json({
       token: makeToken(user),
-      user: { id: user.id, full_name: user.full_name, email: user.email, role: user.role },
+      user: { id: user.id, full_name: user.full_name, email: user.email, role: user.role, phone: user.phone },
     });
   } catch (err) {
     console.error(err.message);
@@ -89,7 +94,7 @@ router.post('/login', async (req, res) => {
 router.get('/me', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, full_name, email, role FROM users WHERE id = $1',
+        'SELECT id, full_name, email, role, phone FROM users WHERE id = $1',
       [req.user.id]
     );
     if (result.rows.length === 0) {

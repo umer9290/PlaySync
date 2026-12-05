@@ -110,6 +110,9 @@ function SearchFacilities() {
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <h1 className="text-xl font-bold text-green-700">PlaySync</h1>
           <div className="flex items-center gap-4">
+            <Link to="/my-bookings" className="text-sm text-green-700 font-medium">
+              My bookings
+            </Link>
             <span className="text-sm text-gray-600">{user.full_name}</span>
             <button
               onClick={handleLogout}

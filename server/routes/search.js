@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { SPORTS } = require('../utils/sports');
+const { expireHolds } = require('../utils/expireHolds');
 
 const router = express.Router();
 
@@ -157,6 +158,7 @@ router.get('/facilities/:id', async (req, res) => {
     }
 
     const row = result.rows[0];
+    await expireHolds(pool);
     const slotResult = await pool.query(
       `SELECT id, start_time, end_time, status
        FROM slots

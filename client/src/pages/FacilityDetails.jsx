@@ -68,6 +68,8 @@ function FacilityDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [bookingSlotId, setBookingSlotId] = useState(null);
+  const [bookError, setBookError] = useState('');
 
   useEffect(() => {
     apiRequest('/api/search/facilities/' + id)
@@ -87,6 +89,41 @@ function FacilityDetails() {
   function handleLogout() {
     logout();
     navigate('/login');
+  }
+
+    // the player presses Book on a free slot
+  async function handleBook(slot) {
+    const when =
+      dayLabel(slot.start_time) +
+      ', ' +
+      timeLabel(slot.start_time) +
+      ' - ' +
+      timeLabel(slot.end_time);
+    const ok = window.confirm(
+      'Book ' + when + ' for PKR ' + facility.price_per_slot.toLocaleString() +
+        '? The slot is held for 10 minutes.'
+    );
+    if (!ok) return;
+
+    setBookError('');
+    setBookingSlotId(slot.id);
+    try {
+      await apiRequest('/api/bookings', 'POST', { slotId: slot.id });
+      navigate('/my-bookings');
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/login');
+        return;
+      }
+      setBookError(err.message);
+      // reload the facility so the slot shows its real status
+      apiRequest('/api/search/facilities/' + id)
+        .then((data) => setFacility(data.facility))
+        .catch(() => {});
+    } finally {
+      setBookingSlotId(null);
+    }
   }
 
   // group the slots by date, they already come sorted
@@ -109,6 +146,9 @@ function FacilityDetails() {
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <h1 className="text-xl font-bold text-green-700">PlaySync</h1>
           <div className="flex items-center gap-4">
+            <Link to="/my-bookings" className="text-sm text-green-700 font-medium">
+              My bookings
+            </Link>
             <span className="text-sm text-gray-600">{user.full_name}</span>
             <button
               onClick={handleLogout}
@@ -191,6 +231,9 @@ function FacilityDetails() {
 
             <div className="bg-white rounded-lg shadow p-6 mt-6">
               <h3 className="text-lg font-bold mb-3">Upcoming slots</h3>
+                {bookError && (
+                  <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{bookError}</div>
+                )}
 
               {days.length === 0 && (
                 <p className="text-gray-500">The owner has not added any upcoming slots yet.</p>
@@ -212,6 +255,15 @@ function FacilityDetails() {
                           {timeLabel(slot.start_time)} - {timeLabel(slot.end_time)}
                         </span>
                         <span className="ml-2 capitalize">{slot.status}</span>
+                        {slot.status === 'available' && new Date(slot.start_time) > new Date() && (
+                          <button
+                            onClick={() => handleBook(slot)}
+                            disabled={bookingSlotId !== null}
+                            className="ml-3 bg-green-600 text-white text-xs px-2 py-1 rounded hover:bg-green-700 disabled:opacity-50"
+                          >
+                            {bookingSlotId === slot.id ? 'Booking...' : 'Book'}
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -219,7 +271,7 @@ function FacilityDetails() {
               ))}
 
               <p className="text-xs text-gray-500">
-                Booking comes in a later sprint. For now you can see which slots are free.
+                Press Book on a free slot. It is held for you for 10 minutes.
               </p>
             </div>
           </div>

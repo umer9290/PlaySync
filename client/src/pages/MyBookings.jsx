@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
 
@@ -26,11 +26,14 @@ function timeLabel(iso) {
 function MyBookings() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState('');
   const [cancellingId, setCancellingId] = useState(null);
+  const [payingId, setPayingId] = useState(null);
 
   function handleError(err) {
     // login has expired, so go back to the login page
@@ -49,13 +52,56 @@ function MyBookings() {
   }
 
   useEffect(() => {
-    loadBookings().finally(() => setLoading(false));
+    async function start() {
+      // Stripe sends the player back here with ?payment=success or ?payment=cancelled
+      const payment = searchParams.get('payment');
+      const bookingId = searchParams.get('booking');
+
+      if (payment === 'success' && bookingId) {
+        try {
+          // the server asks Stripe if the payment really went through
+          await apiRequest('/api/bookings/' + bookingId + '/confirm-payment', 'POST');
+          setMessage('Payment received. Your booking is confirmed.');
+        } catch (err) {
+          handleError(err);
+        }
+      } else if (payment === 'cancelled') {
+        setNotice(
+          'Payment was cancelled. Your slot is still held for a short time. Press Pay now to try again.'
+        );
+      }
+
+      // remove ?payment=... from the address so a refresh does not repeat this
+      if (payment) {
+        setSearchParams({}, { replace: true });
+      }
+
+      await loadBookings();
+      setLoading(false);
+    }
+    start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function handleLogout() {
     logout();
     navigate('/login');
+  }
+
+  async function handlePay(booking) {
+    setError('');
+    setMessage('');
+    setNotice('');
+    setPayingId(booking.id);
+    try {
+      const data = await apiRequest('/api/bookings/' + booking.id + '/pay', 'POST');
+      // go to Stripe's payment page
+      window.location.href = data.url;
+    } catch (err) {
+      handleError(err);
+      setPayingId(null);
+      loadBookings();
+    }
   }
 
   async function handleCancel(booking) {
@@ -66,10 +112,15 @@ function MyBookings() {
 
     setError('');
     setMessage('');
+    setNotice('');
     setCancellingId(booking.id);
     try {
-      await apiRequest('/api/bookings/' + booking.id + '/cancel', 'PATCH');
-      setMessage('Booking cancelled');
+      const data = await apiRequest('/api/bookings/' + booking.id + '/cancel', 'PATCH');
+      if (data.payment === 'refunded') {
+        setMessage('Booking cancelled and your payment was refunded');
+      } else {
+        setMessage('Booking cancelled');
+      }
       await loadBookings();
     } catch (err) {
       handleError(err);
@@ -102,6 +153,9 @@ function MyBookings() {
         <h2 className="text-2xl font-bold mb-6">My Bookings</h2>
 
         {error && <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{error}</div>}
+        {notice && (
+          <div className="bg-yellow-100 text-yellow-800 text-sm p-3 rounded mb-4">{notice}</div>
+        )}
         {message && (
           <div className="bg-green-100 text-green-800 text-sm p-3 rounded mb-4">{message}</div>
         )}
@@ -123,9 +177,9 @@ function MyBookings() {
 
         <div className="space-y-4">
           {bookings.map((b) => {
-            const canCancel =
-              (b.status === 'pending' || b.status === 'confirmed') &&
-              new Date(b.start_time) > new Date();
+            const upcoming = new Date(b.start_time) > new Date();
+            const canPay = b.status === 'pending' && upcoming;
+            const canCancel = (b.status === 'pending' || b.status === 'confirmed') && upcoming;
             return (
               <div key={b.id} className="bg-white rounded-lg shadow p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -146,19 +200,33 @@ function MyBookings() {
 
                 {b.status === 'pending' && (
                   <p className="text-sm text-yellow-800 mt-2">
-                    Held for you until {timeLabel(b.expires_at)}. Payment is added in the next step.
+                    Held for you until {timeLabel(b.expires_at)}. Pay to confirm your booking.
                   </p>
                 )}
-
-                {canCancel && (
-                  <button
-                    onClick={() => handleCancel(b)}
-                    disabled={cancellingId === b.id}
-                    className="mt-3 text-sm text-red-700 font-medium disabled:opacity-50"
-                  >
-                    {cancellingId === b.id ? 'Cancelling...' : 'Cancel booking'}
-                  </button>
+                {b.status === 'confirmed' && (
+                  <p className="text-sm text-green-800 mt-2">Paid. Your slot is booked.</p>
                 )}
+
+                <div className="mt-3 flex items-center gap-4">
+                  {canPay && (
+                    <button
+                      onClick={() => handlePay(b)}
+                      disabled={payingId === b.id}
+                      className="bg-green-600 text-white text-sm px-4 py-2 rounded font-medium hover:bg-green-700 disabled:opacity-50"
+                    >
+                      {payingId === b.id ? 'Opening payment...' : 'Pay now'}
+                    </button>
+                  )}
+                  {canCancel && (
+                    <button
+                      onClick={() => handleCancel(b)}
+                      disabled={cancellingId === b.id}
+                      className="text-sm text-red-700 font-medium disabled:opacity-50"
+                    >
+                      {cancellingId === b.id ? 'Cancelling...' : 'Cancel booking'}
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}

@@ -11,6 +11,7 @@ import AdminUsers from './pages/AdminUsers';
 import SearchFacilities from './pages/SearchFacilities';
 import FacilityDetails from './pages/FacilityDetails';
 import MyBookings from './pages/MyBookings';
+import OwnerBookings from './pages/OwnerBookings';
 
 // the page each role starts on
 function homeFor(role) {
@@ -102,6 +103,14 @@ function App() {
         element={
           <OwnerRoute>
             <ManageSlots />
+          </OwnerRoute>
+        }
+      />
+      <Route
+        path="/owner-bookings"
+        element={
+          <OwnerRoute>
+            <OwnerBookings />
           </OwnerRoute>
         }
       />

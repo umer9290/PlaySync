@@ -7,6 +7,7 @@ function Register() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
   const [role, setRole] = useState('owner');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,6 +29,19 @@ function Register() {
       return;
     }
 
+        // phone is optional, but if it is typed it must look like a phone number
+    if (phone.trim() !== '') {
+      if (!/^[+\d\s\-()]+$/.test(phone.trim())) {
+        setError('Phone number can only have digits, spaces, +, - and brackets');
+        return;
+      }
+      const digits = phone.replace(/\D/g, '');
+      if (digits.length < 7 || digits.length > 15) {
+        setError('Enter a valid phone number (7 to 15 digits)');
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       const data = await apiRequest('/api/auth/register', 'POST', {
@@ -35,9 +49,10 @@ function Register() {
         email,
         password,
         role,
+        phone,
       });
       login(data.token, data.user);
-      navigate(data.user.role === 'owner' ? '/my-facilities' : '/');
+      navigate(data.user.role === 'owner' ? '/my-facilities' : '/search');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -73,6 +88,17 @@ function Register() {
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+        />
+
+        <label className="block text-sm font-medium mb-1">
+          Phone number <span className="text-gray-500 font-normal">(optional)</span>
+        </label>
+        <input
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="e.g. 0300 1234567"
           className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
         />
 

@@ -1,4 +1,13 @@
 // helpers that write notifications for booking events
+const { sendEmail } = require('./mailer');
+
+// these events are also sent as an email
+const EMAIL_SUBJECTS = {
+  booking_confirmed: 'Your booking is confirmed - PlaySync',
+  new_booking: 'New booking at your facility - PlaySync',
+  booking_cancelled: 'A booking was cancelled - PlaySync',
+  payment_refunded: 'Your payment was refunded - PlaySync',
+};
 
 // the time as the player would read it, in Pakistan time
 function when(iso) {
@@ -16,6 +25,16 @@ async function notify(db, userId, type, message, bookingId) {
     'INSERT INTO notifications (user_id, type, message, booking_id) VALUES ($1, $2, $3, $4)',
     [userId, type, message, bookingId || null]
   );
+
+  // some events also go out as an email, sent in the background so nothing waits for Gmail
+  if (EMAIL_SUBJECTS[type]) {
+    const found = await db.query('SELECT email, full_name FROM users WHERE id = $1', [userId]);
+    if (found.rows.length > 0) {
+      const person = found.rows[0];
+      const text = 'Hi ' + person.full_name + ',\n\n' + message + '\n\nPlaySync';
+      Promise.resolve(sendEmail(person.email, EMAIL_SUBJECTS[type], text)).catch(() => {});
+    }
+  }
 }
 
 // who and what a booking is about, used to write the messages

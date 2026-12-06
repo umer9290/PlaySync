@@ -183,6 +183,12 @@ function MyBookings() {
             <Link to="/search" className="text-sm text-green-700 font-medium">
               Search facilities
             </Link>
+            <Link to="/games" className="text-sm text-green-700 font-medium">
+              Find games
+            </Link>
+            <Link to="/my-games" className="text-sm text-green-700 font-medium">
+              My games
+            </Link>
             <NotificationBell />
             <span className="text-sm text-gray-600">{user.full_name}</span>
             <button
@@ -323,6 +329,14 @@ function MyBookings() {
                     >
                       {payingId === b.id ? 'Opening payment...' : 'Pay now'}
                     </button>
+                  )}
+                  {b.status === 'confirmed' && upcoming && (
+                    <Link
+                      to={'/games/new?booking=' + b.id}
+                      className="text-sm text-green-700 font-medium"
+                    >
+                      Find players
+                    </Link>
                   )}
                   {canCancel && (
                     <button

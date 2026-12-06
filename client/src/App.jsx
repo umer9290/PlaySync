@@ -13,6 +13,9 @@ import FacilityDetails from './pages/FacilityDetails';
 import MyBookings from './pages/MyBookings';
 import OwnerBookings from './pages/OwnerBookings';
 import Notifications from './pages/Notifications';
+import CreateGame from './pages/CreateGame';
+import FindGames from './pages/FindGames';
+import MyGames from './pages/MyGames';
 
 // the page each role starts on
 function homeFor(role) {
@@ -79,6 +82,30 @@ function App() {
         element={
           <PlayerRoute>
             <MyBookings />
+          </PlayerRoute>
+        }
+      />
+      <Route
+        path="/games/new"
+        element={
+          <PlayerRoute>
+            <CreateGame />
+          </PlayerRoute>
+        }
+      />
+      <Route
+        path="/games"
+        element={
+          <PlayerRoute>
+            <FindGames />
+          </PlayerRoute>
+        }
+      />
+      <Route
+        path="/my-games"
+        element={
+          <PlayerRoute>
+            <MyGames />
           </PlayerRoute>
         }
       />

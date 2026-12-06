@@ -53,7 +53,9 @@ function NotificationBell() {
       }
       load();
     }
-    if (n.booking_id) {
+    if (n.type.startsWith('match_')) {
+      navigate('/my-games');
+    } else if (n.booking_id) {
       navigate(user.role === 'owner' ? '/owner-bookings' : '/my-bookings');
     }
   }

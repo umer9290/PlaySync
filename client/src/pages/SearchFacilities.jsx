@@ -115,6 +115,12 @@ function SearchFacilities() {
             <Link to="/my-bookings" className="text-sm text-green-700 font-medium">
               My bookings
             </Link>
+            <Link to="/games" className="text-sm text-green-700 font-medium">
+              Find games
+            </Link>
+            <Link to="/my-games" className="text-sm text-green-700 font-medium">
+              My games
+            </Link>
             <NotificationBell />
             <span className="text-sm text-gray-600">{user.full_name}</span>
             <button

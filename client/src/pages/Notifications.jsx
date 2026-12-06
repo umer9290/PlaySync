@@ -60,7 +60,9 @@ function Notifications() {
       }
       window.dispatchEvent(new Event('notifications-changed'));
     }
-    if (n.booking_id && user.role === 'owner') {
+    if (n.type.startsWith('match_')) {
+      navigate('/my-games');
+    } else if (n.booking_id && user.role === 'owner') {
       navigate('/owner-bookings');
     } else if (n.booking_id && user.role === 'player') {
       navigate('/my-bookings');

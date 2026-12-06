@@ -104,6 +104,8 @@ router.get('/facilities', async (req, res) => {
   const sql = `
     SELECT f.id, f.name, f.description, f.address, f.latitude, f.longitude, f.price_per_slot,
            ${distanceSql} AS distance_km,
+           (SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.facility_id = f.id) AS avg_rating,
+           (SELECT COUNT(*) FROM reviews r WHERE r.facility_id = f.id) AS review_count,
            COALESCE((SELECT array_agg(s.sport ORDER BY s.sport)
                      FROM facility_sports s WHERE s.facility_id = f.id), '{}') AS sports,
            COALESCE((SELECT json_agg(json_build_object('id', p.id, 'url', p.url) ORDER BY p.sort_order, p.id)
@@ -124,6 +126,8 @@ router.get('/facilities', async (req, res) => {
       longitude: row.longitude === null ? null : Number(row.longitude),
       price_per_slot: Number(row.price_per_slot),
       distance_km: row.distance_km === null ? null : Math.round(row.distance_km * 10) / 10,
+      avg_rating: row.avg_rating === null ? null : Number(row.avg_rating),
+      review_count: Number(row.review_count),
       sports: row.sports,
       photos: row.photos,
     }));

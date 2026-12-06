@@ -115,8 +115,9 @@ router.get('/mine', requireAuth, requireRole('player'), async (req, res) => {
     const result = await pool.query(
       `SELECT b.id, b.status, b.price, b.expires_at, b.created_at, b.cancelled_at,
               b.slot_id, b.facility_id, f.name AS facility_name,
-              s.start_time, s.end_time
+              s.start_time, s.end_time, r.rating AS review_rating
        FROM bookings b
+       LEFT JOIN reviews r ON r.booking_id = b.id
        JOIN slots s ON s.id = b.slot_id
        JOIN facilities f ON f.id = b.facility_id
        WHERE b.player_id = $1

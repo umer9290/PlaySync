@@ -2,20 +2,6 @@
 > server@1.0.0 test
 > jest --runInBand --verbose
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/auth.test.js:2:13)
 
 PASS tests/auth.test.js
   Registration
@@ -58,20 +44,6 @@ PASS tests/auth.test.js
     âˆš TC-PHN-12: a local number with 12 digits is rejected (4 ms)
     âˆš TC-PHN-13: a +92 number with an extra 0 is rejected (5 ms)
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/matches.test.js:2:13)
 
 PASS tests/matches.test.js
   Post a game
@@ -120,20 +92,6 @@ PASS tests/matches.test.js
     âˆš TC-MAT-40: a game that already started cannot be cancelled (6 ms)
     âˆš TC-MAT-41: cancelling the booking cancels its game (178 ms)
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/notifications.test.js:15:13)
 
 PASS tests/notifications.test.js
   In-app notifications
@@ -158,20 +116,6 @@ PASS tests/notifications.test.js
     âˆš TC-NTF-18: an expired hold sends no email (37 ms)
     âˆš TC-NTF-19: cancelling an unpaid booking sends no email (12 ms)
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/admin.test.js:3:13)
 
 PASS tests/admin.test.js
   Admin: facilities
@@ -202,20 +146,6 @@ PASS tests/admin.test.js
     âˆš TC-ADM-23: the admin cannot suspend themselves or another admin (10 ms)
     âˆš TC-ADM-24: an unknown user gives 404 and an unknown status is refused (8 ms)
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/reviews.test.js:2:13)
 
 PASS tests/reviews.test.js
   Add a review
@@ -247,20 +177,6 @@ PASS tests/reviews.test.js
     âˆš TC-REV-24: search results show the average rating and review count (10 ms)
     âˆš TC-REV-25: the bookings list shows the rating of reviewed bookings only (18 ms)
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/bookings.test.js:2:13)
 
 PASS tests/bookings.test.js
   Create a booking
@@ -295,20 +211,6 @@ PASS tests/bookings.test.js
     âˆš TC-BKG-26: after the booking is cancelled the owner can change the slot again (33 ms)
     âˆš TC-BKG-27: an expired hold does not stop the owner from changing the slot (23 ms)
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/payments.test.js:14:13)
 
 PASS tests/payments.test.js
   Start a payment
@@ -337,20 +239,6 @@ PASS tests/payments.test.js
     âˆš TC-PAY-21: cancelling a booking that never started paying does not call Stripe (23 ms)
     âˆš TC-PAY-22: the booking is still cancelled if Stripe cannot be reached (34 ms)
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/facilities.test.js:4:13)
 
 PASS tests/facilities.test.js
   Add facility
@@ -385,20 +273,6 @@ PASS tests/facilities.test.js
     âˆš TC-FAC-28: another owner cannot add or remove this facility's photos (19 ms)
     âˆš TC-FAC-29: sports list is available to the form (5 ms)
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/slots.test.js:2:13)
 
 PASS tests/slots.test.js
   Add slots
@@ -428,34 +302,6 @@ PASS tests/slots.test.js
     âˆš TC-SLOT-22: another owner cannot delete this owner's slot (4 ms)
     âˆš TC-SLOT-23: owner can delete an available slot (6 ms)
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const request = require('supertest');
-      3 | const bcrypt = require('bcryptjs');
-      4 | const app = require('../index');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (tests/search.test.js:1:19)
-
-  console.error
-    â—‡ injected env (0) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/search.test.js:4:13)
 
 PASS tests/search.test.js
   Facility search

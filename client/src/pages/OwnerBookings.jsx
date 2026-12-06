@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from '../components/NotificationBell';
 
 const statusStyles = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -63,6 +64,7 @@ function OwnerBookings() {
             <Link to="/my-facilities" className="text-sm text-green-700 font-medium">
               My facilities
             </Link>
+            <NotificationBell />
             <span className="text-sm text-gray-600">{user.full_name}</span>
             <button
               onClick={handleLogout}

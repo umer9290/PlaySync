@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import { greenIcon } from '../components/greenMarker';
 import { apiRequest, API_URL } from '../api';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from '../components/NotificationBell';
 
 const statusStyles = {
   available: 'bg-green-100 text-green-800',
@@ -149,6 +150,7 @@ function FacilityDetails() {
             <Link to="/my-bookings" className="text-sm text-green-700 font-medium">
               My bookings
             </Link>
+            <NotificationBell />
             <span className="text-sm text-gray-600">{user.full_name}</span>
             <button
               onClick={handleLogout}

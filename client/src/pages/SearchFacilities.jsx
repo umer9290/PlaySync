@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest, API_URL } from '../api';
 import { useAuth } from '../context/AuthContext';
 import FacilitiesMap from '../components/FacilitiesMap';
+import NotificationBell from '../components/NotificationBell';
 
 function SearchFacilities() {
   const { user, logout } = useAuth();
@@ -113,6 +114,7 @@ function SearchFacilities() {
             <Link to="/my-bookings" className="text-sm text-green-700 font-medium">
               My bookings
             </Link>
+            <NotificationBell />
             <span className="text-sm text-gray-600">{user.full_name}</span>
             <button
               onClick={handleLogout}

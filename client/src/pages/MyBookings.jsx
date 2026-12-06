@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from '../components/NotificationBell';
 
 const statusStyles = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -62,6 +63,7 @@ function MyBookings() {
           // the server asks Stripe if the payment really went through
           await apiRequest('/api/bookings/' + bookingId + '/confirm-payment', 'POST');
           setMessage('Payment received. Your booking is confirmed.');
+          window.dispatchEvent(new Event('notifications-changed'));
         } catch (err) {
           handleError(err);
         }
@@ -122,6 +124,7 @@ function MyBookings() {
         setMessage('Booking cancelled');
       }
       await loadBookings();
+      window.dispatchEvent(new Event('notifications-changed'));
     } catch (err) {
       handleError(err);
     } finally {
@@ -138,6 +141,7 @@ function MyBookings() {
             <Link to="/search" className="text-sm text-green-700 font-medium">
               Search facilities
             </Link>
+            <NotificationBell />
             <span className="text-sm text-gray-600">{user.full_name}</span>
             <button
               onClick={handleLogout}

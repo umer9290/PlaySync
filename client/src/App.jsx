@@ -12,6 +12,7 @@ import SearchFacilities from './pages/SearchFacilities';
 import FacilityDetails from './pages/FacilityDetails';
 import MyBookings from './pages/MyBookings';
 import OwnerBookings from './pages/OwnerBookings';
+import Notifications from './pages/Notifications';
 
 // the page each role starts on
 function homeFor(role) {
@@ -41,6 +42,13 @@ function PlayerRoute({ children }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" />;
   if (user.role !== 'player') return <Navigate to={homeFor(user.role)} />;
+  return children;
+}
+
+// lets any logged-in user see the page
+function AnyUserRoute({ children }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" />;
   return children;
 }
 
@@ -112,6 +120,15 @@ function App() {
           <OwnerRoute>
             <OwnerBookings />
           </OwnerRoute>
+        }
+      />
+
+      <Route
+        path="/notifications"
+        element={
+          <AnyUserRoute>
+            <Notifications />
+          </AnyUserRoute>
         }
       />
 

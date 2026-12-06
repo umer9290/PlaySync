@@ -16,6 +16,7 @@ import Notifications from './pages/Notifications';
 import CreateGame from './pages/CreateGame';
 import FindGames from './pages/FindGames';
 import MyGames from './pages/MyGames';
+import Layout from './components/Layout';
 
 // the page each role starts on
 function homeFor(role) {
@@ -58,9 +59,12 @@ function AnyUserRoute({ children }) {
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+
+      {/* every other page shares the header, footer and toasts */}
+      <Route element={<Layout />}>
+      <Route path="/" element={<Home />} />
       <Route
         path="/search"
         element={
@@ -176,6 +180,7 @@ function App() {
           </AdminRoute>
         }
       />
+      </Route>
     </Routes>
   );
 }

@@ -73,7 +73,7 @@ function NotificationBell() {
     <div className="relative" ref={box}>
       <button
         onClick={() => setOpen(!open)}
-        className="relative text-gray-700 hover:text-green-700"
+        className="relative block transition-colors"
         aria-label="Notifications"
       >
         <svg
@@ -91,7 +91,7 @@ function NotificationBell() {
           />
         </svg>
         {unread > 0 && (
-          <span className="absolute -top-1 -right-2 bg-red-600 text-white text-xs font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
+          <span className="absolute -top-1.5 -right-2 bg-brand text-white text-[10px] font-bold rounded-full min-w-4.5 h-4.5 px-1 flex items-center justify-center shadow-[0_0_10px_#e11d2e]">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -99,20 +99,20 @@ function NotificationBell() {
 
       {open && (
         <div
-          className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200"
+          className="absolute right-0 mt-4 w-80 max-w-[85vw] card pop-in overflow-hidden"
           style={{ zIndex: 1100 }}
         >
-          <div className="flex items-center justify-between px-4 py-2 border-b border-gray-100">
-            <span className="font-medium text-sm">Notifications</span>
+          <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+            <span className="font-semibold text-sm text-ink">Notifications</span>
             {unread > 0 && (
-              <button onClick={markAllRead} className="text-xs text-green-700 font-medium">
+              <button onClick={markAllRead} className="link text-xs">
                 Mark all as read
               </button>
             )}
           </div>
 
           {items.length === 0 && (
-            <p className="px-4 py-6 text-sm text-gray-500 text-center">No notifications yet</p>
+            <p className="px-4 py-8 text-sm text-muted text-center">No notifications yet</p>
           )}
 
           {items.map((n) => (
@@ -120,21 +120,21 @@ function NotificationBell() {
               key={n.id}
               onClick={() => openItem(n)}
               className={
-                'block w-full text-left px-4 py-3 border-b border-gray-100 hover:bg-gray-50 ' +
-                (n.is_read ? '' : 'bg-green-50')
+                'block w-full text-left px-4 py-3 border-b border-line-soft hover:bg-white/5 transition-colors ' +
+                (n.is_read ? '' : 'bg-brand/10')
               }
             >
-              <p className={'text-sm ' + (n.is_read ? 'text-gray-600' : 'text-gray-900 font-medium')}>
+              <p className={'text-sm ' + (n.is_read ? 'text-muted' : 'text-ink font-medium')}>
                 {n.message}
               </p>
-              <p className="text-xs text-gray-500 mt-1">{timeAgo(n.created_at)}</p>
+              <p className="text-xs text-muted mt-1">{timeAgo(n.created_at)}</p>
             </button>
           ))}
 
           <Link
             to="/notifications"
             onClick={() => setOpen(false)}
-            className="block text-center text-sm text-green-700 font-medium py-2"
+            className="block text-center text-sm link py-3 hover:bg-white/5"
           >
             View all notifications
           </Link>

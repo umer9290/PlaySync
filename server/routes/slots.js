@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { expireHolds } = require('../utils/expireHolds');
 
 // mergeParams so we can read :facilityId from the parent path
 const router = express.Router({ mergeParams: true });
@@ -115,6 +116,7 @@ router.get('/', requireAuth, requireRole('owner'), async (req, res) => {
     const facilityId = await checkFacilityOwner(req, res);
     if (facilityId === null) return;
 
+    await expireHolds(pool);
     const result = await pool.query(
       'SELECT * FROM slots WHERE facility_id = $1 AND end_time > now() ORDER BY start_time',
       [facilityId]
@@ -139,6 +141,17 @@ router.patch('/:slotId', requireAuth, requireRole('owner'), async (req, res) => 
     }
     if (!Number.isInteger(slotId)) {
       return res.status(404).json({ message: 'Slot not found' });
+    }
+
+    await expireHolds(pool);
+    const activeBooking = await pool.query(
+      `SELECT 1 FROM bookings WHERE slot_id = $1 AND status IN ('pending', 'confirmed')`,
+      [slotId]
+    );
+    if (activeBooking.rows.length > 0) {
+      return res
+        .status(409)
+        .json({ message: 'This slot has a booking. The booking must be cancelled first' });
     }
 
     const result = await pool.query(

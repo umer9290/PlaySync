@@ -10,6 +10,12 @@ import AdminFacilities from './pages/AdminFacilities';
 import AdminUsers from './pages/AdminUsers';
 import SearchFacilities from './pages/SearchFacilities';
 import FacilityDetails from './pages/FacilityDetails';
+import MyBookings from './pages/MyBookings';
+import OwnerBookings from './pages/OwnerBookings';
+import Notifications from './pages/Notifications';
+import CreateGame from './pages/CreateGame';
+import FindGames from './pages/FindGames';
+import MyGames from './pages/MyGames';
 
 // the page each role starts on
 function homeFor(role) {
@@ -42,6 +48,13 @@ function PlayerRoute({ children }) {
   return children;
 }
 
+// lets any logged-in user see the page
+function AnyUserRoute({ children }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" />;
+  return children;
+}
+
 function App() {
   return (
     <Routes>
@@ -61,6 +74,38 @@ function App() {
         element={
           <PlayerRoute>
             <FacilityDetails />
+          </PlayerRoute>
+        }
+      />
+      <Route
+        path="/my-bookings"
+        element={
+          <PlayerRoute>
+            <MyBookings />
+          </PlayerRoute>
+        }
+      />
+      <Route
+        path="/games/new"
+        element={
+          <PlayerRoute>
+            <CreateGame />
+          </PlayerRoute>
+        }
+      />
+      <Route
+        path="/games"
+        element={
+          <PlayerRoute>
+            <FindGames />
+          </PlayerRoute>
+        }
+      />
+      <Route
+        path="/my-games"
+        element={
+          <PlayerRoute>
+            <MyGames />
           </PlayerRoute>
         }
       />
@@ -94,6 +139,23 @@ function App() {
           <OwnerRoute>
             <ManageSlots />
           </OwnerRoute>
+        }
+      />
+      <Route
+        path="/owner-bookings"
+        element={
+          <OwnerRoute>
+            <OwnerBookings />
+          </OwnerRoute>
+        }
+      />
+
+      <Route
+        path="/notifications"
+        element={
+          <AnyUserRoute>
+            <Notifications />
+          </AnyUserRoute>
         }
       />
 

@@ -1,0 +1,500 @@
+﻿
+> server@1.0.0 test
+> jest --runInBand --verbose
+
+  console.error
+    â—‡ injected env (11) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const express = require('express');
+      3 | const cors = require('cors');
+      4 | const pool = require('./db');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (index.js:1:19)
+      at Object.require (tests/auth.test.js:2:13)
+
+PASS tests/auth.test.js
+  Registration
+    âˆš TC-AUTH-01: owner can register with valid details (173 ms)
+    âˆš TC-AUTH-02: duplicate email is rejected (74 ms)
+    âˆš TC-AUTH-03: duplicate email is rejected even in capital letters (118 ms)
+    âˆš TC-AUTH-04: weak password is rejected (4 ms)
+    âˆš TC-AUTH-19a: password with no letter is rejected (4 ms)
+    âˆš TC-AUTH-19b: password with no number is rejected (6 ms)
+    âˆš TC-AUTH-19c: password cannot be the same as the email (5 ms)
+    âˆš TC-AUTH-19d: password longer than 128 characters is rejected (5 ms)
+    âˆš TC-AUTH-19e: a common password is rejected (5 ms)
+    âˆš TC-AUTH-19f: a password of exactly 8 characters is accepted (123 ms)
+    âˆš TC-AUTH-19g: a password of exactly 128 characters is accepted (75 ms)
+    âˆš TC-AUTH-05: invalid email format is rejected (2 ms)
+    âˆš TC-AUTH-06: cannot register as admin (2 ms)
+    âˆš TC-AUTH-07: missing fields are rejected (2 ms)
+    âˆš TC-AUTH-08: password is stored hashed, not as plain text (2 ms)
+  Login
+    âˆš TC-AUTH-09: login works with correct details (71 ms)
+    âˆš TC-AUTH-10: wrong password is rejected (81 ms)
+    âˆš TC-AUTH-11: unknown email gets the same error as a wrong password (5 ms)
+    âˆš TC-AUTH-12: suspended account cannot log in (144 ms)
+  Token check (protected route)
+    âˆš TC-AUTH-13: request without a token is blocked (4 ms)
+    âˆš TC-AUTH-14: request with a fake token is blocked (5 ms)
+    âˆš TC-AUTH-15: request with a valid token returns the user (7 ms)
+  Phone number (optional)
+    âˆš TC-PHN-01: a local number is saved without spaces and dashes (138 ms)
+    âˆš TC-PHN-02: registering without a phone works and phone is null (152 ms)
+    âˆš TC-PHN-03: an empty phone is saved as null (136 ms)
+    âˆš TC-PHN-04: a +92 number is accepted and saved without spaces (141 ms)
+    âˆš TC-PHN-05: letters in the phone are rejected (5 ms)
+    âˆš TC-PHN-06: a phone that is too short is rejected (3 ms)
+    âˆš TC-PHN-07: a phone that is too long is rejected (4 ms)
+    âˆš TC-PHN-08: a rejected phone does not create an account (1 ms)
+    âˆš TC-PHN-09: the phone is returned when the user logs in (130 ms)
+    âˆš TC-PHN-10: the phone is returned by /api/auth/me (5 ms)
+    âˆš TC-PHN-11: a local number with 10 digits is rejected (3 ms)
+    âˆš TC-PHN-12: a local number with 12 digits is rejected (4 ms)
+    âˆš TC-PHN-13: a +92 number with an extra 0 is rejected (5 ms)
+
+  console.error
+    â—‡ injected env (11) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const express = require('express');
+      3 | const cors = require('cors');
+      4 | const pool = require('./db');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (index.js:1:19)
+      at Object.require (tests/matches.test.js:2:13)
+
+PASS tests/matches.test.js
+  Post a game
+    âˆš TC-MAT-01: a player can post a game for a paid booking (24 ms)
+    âˆš TC-MAT-02: posting a game without a token is refused (15 ms)
+    âˆš TC-MAT-03: an owner cannot post a game (6 ms)
+    âˆš TC-MAT-04: a game needs a booking (7 ms)
+    âˆš TC-MAT-05: a game needs a sport (10 ms)
+    âˆš TC-MAT-06: players needed must be a whole number from 1 to 20 (45 ms)
+    âˆš TC-MAT-07: a note that is not text is refused (8 ms)
+    âˆš TC-MAT-08: a note longer than 300 characters is refused (7 ms)
+    âˆš TC-MAT-09: a note with only spaces is saved as no note (7 ms)
+    âˆš TC-MAT-10: a sport the facility does not offer is refused (5 ms)
+    âˆš TC-MAT-11: a player cannot post a game for someone else's booking (6 ms)
+    âˆš TC-MAT-12: a booking that is not paid cannot have a game (6 ms)
+    âˆš TC-MAT-13: a cancelled booking cannot have a game (6 ms)
+    âˆš TC-MAT-14: a slot that already started cannot have a game (7 ms)
+    âˆš TC-MAT-15: a booking can only have one game (13 ms)
+  Browse games
+    âˆš TC-MAT-16: a player sees an open game with its details (168 ms)
+    âˆš TC-MAT-17: a player does not see their own game in the list (8 ms)
+    âˆš TC-MAT-18: the sport filter keeps only that sport (12 ms)
+    âˆš TC-MAT-19: a distance without a location is refused (4 ms)
+    âˆš TC-MAT-20: a wrong location is refused (2 ms)
+    âˆš TC-MAT-21: the distance filter keeps only games that are near (14 ms)
+    âˆš TC-MAT-22: the list shows the distance when a location is sent (8 ms)
+    âˆš TC-MAT-23: a game that already started is not listed (8 ms)
+    âˆš TC-MAT-24: a game at a facility that is not approved is not listed (6 ms)
+    âˆš TC-MAT-25: browsing without a token is refused (2 ms)
+  Join and leave
+    âˆš TC-MAT-26: a player can join and the host is told (44 ms)
+    âˆš TC-MAT-27: a wrong game id is refused (7 ms)
+    âˆš TC-MAT-28: the host cannot join their own game (6 ms)
+    âˆš TC-MAT-29: a player cannot join the same game twice (13 ms)
+    âˆš TC-MAT-30: the last spot closes the game and everyone is told (32 ms)
+    âˆš TC-MAT-31: a full game cannot be joined and is not listed (20 ms)
+    âˆš TC-MAT-32: leaving a full game opens it again and the host is told (29 ms)
+    âˆš TC-MAT-33: a player who is not in the game cannot leave it (6 ms)
+    âˆš TC-MAT-34: a cancelled game cannot be joined or left (11 ms)
+    âˆš TC-MAT-35: a game that already started cannot be joined (5 ms)
+    âˆš TC-MAT-36: my games show the members and the host with their phones (21 ms)
+  Cancel a game
+    âˆš TC-MAT-37: the host can cancel and the members are told (29 ms)
+    âˆš TC-MAT-38: only the host can cancel a game (5 ms)
+    âˆš TC-MAT-39: a game cannot be cancelled twice (10 ms)
+    âˆš TC-MAT-40: a game that already started cannot be cancelled (6 ms)
+    âˆš TC-MAT-41: cancelling the booking cancels its game (178 ms)
+
+  console.error
+    â—‡ injected env (11) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const express = require('express');
+      3 | const cors = require('cors');
+      4 | const pool = require('./db');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (index.js:1:19)
+      at Object.require (tests/notifications.test.js:15:13)
+
+PASS tests/notifications.test.js
+  In-app notifications
+    âˆš TC-NTF-01: a player with no activity has no notifications (9 ms)
+    âˆš TC-NTF-02: the notification list needs a login (3 ms)
+    âˆš TC-NTF-03: a paid booking notifies the player and the owner (191 ms)
+    âˆš TC-NTF-04: the messages name the facility and the player (33 ms)
+    âˆš TC-NTF-05: a player does not see another player's notifications (26 ms)
+    âˆš TC-NTF-06: a notification can be marked as read (38 ms)
+    âˆš TC-NTF-07: a player cannot mark another user's notification as read (34 ms)
+    âˆš TC-NTF-08: a notification id that is not a number gives 400 (6 ms)
+    âˆš TC-NTF-09: mark all as read clears the unread count (32 ms)
+    âˆš TC-NTF-10: mark all as read does not touch another user (49 ms)
+    âˆš TC-NTF-11: cancelling a paid booking notifies the owner and refunds the player (54 ms)
+    âˆš TC-NTF-12: cancelling a booking that was never paid notifies nobody (46 ms)
+    âˆš TC-NTF-13: a hold that runs out notifies the player (34 ms)
+    âˆš TC-NTF-14: money that arrives after the booking ended is refunded and the player is told (36 ms)
+    âˆš TC-NTF-15: the list shows the latest 50 but the unread count is the full number (112 ms)
+  Emails
+    âˆš TC-NTF-16: a paid booking sends an email to the player and to the owner (25 ms)
+    âˆš TC-NTF-17: cancelling a paid booking emails the owner and the player (32 ms)
+    âˆš TC-NTF-18: an expired hold sends no email (37 ms)
+    âˆš TC-NTF-19: cancelling an unpaid booking sends no email (12 ms)
+
+  console.error
+    â—‡ injected env (11) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const express = require('express');
+      3 | const cors = require('cors');
+      4 | const pool = require('./db');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (index.js:1:19)
+      at Object.require (tests/admin.test.js:3:13)
+
+PASS tests/admin.test.js
+  Admin: facilities
+    âˆš TC-ADM-01: admin sees facilities with their owner, pending ones first (13 ms)
+    âˆš TC-ADM-02: the status filter shows only that status (9 ms)
+    âˆš TC-ADM-03: an unknown status filter is refused (5 ms)
+    âˆš TC-ADM-04: owners, players and logged-out visitors cannot use the admin API (13 ms)
+    âˆš TC-ADM-05: admin can approve a pending facility and it is logged (47 ms)
+    âˆš TC-ADM-06: approving an approved facility again is refused (4 ms)
+    âˆš TC-ADM-07: only a pending facility can be rejected (3 ms)
+    âˆš TC-ADM-08: a rejection without a reason is refused and nothing changes (4 ms)
+    âˆš TC-ADM-09: a rejected facility shows its status and reason to its owner (14 ms)
+    âˆš TC-ADM-10: an owner cannot approve their own facility (3 ms)
+    âˆš TC-ADM-11: a pending facility cannot be blocked (3 ms)
+    âˆš TC-ADM-12: admin can block an approved facility, with a reason (10 ms)
+    âˆš TC-ADM-13: admin can reinstate a blocked facility and the reason is cleared (6 ms)
+    âˆš TC-ADM-14: unknown facility gives 404 and an unknown status is refused (9 ms)
+    âˆš TC-ADM-25: the approval queue lists pending facilities oldest first (6 ms)
+  Admin: users
+    âˆš TC-ADM-15: admin can search users and no password data is returned (4 ms)
+    âˆš TC-ADM-16: users can be filtered by role, and an unknown role is refused (8 ms)
+    âˆš TC-ADM-17: owners and players cannot use the user controls (6 ms)
+    âˆš TC-ADM-18: suspending without a reason is refused (4 ms)
+    âˆš TC-ADM-19: a suspended user cannot log in, and the suspension is logged (119 ms)
+    âˆš TC-ADM-20: a token from before the suspension stops working straight away (4 ms)
+    âˆš TC-ADM-21: a reactivated user can log in and use the old token again (145 ms)
+    âˆš TC-ADM-22: reactivating an active user is refused (5 ms)
+    âˆš TC-ADM-23: the admin cannot suspend themselves or another admin (10 ms)
+    âˆš TC-ADM-24: an unknown user gives 404 and an unknown status is refused (8 ms)
+
+  console.error
+    â—‡ injected env (11) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const express = require('express');
+      3 | const cors = require('cors');
+      4 | const pool = require('./db');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (index.js:1:19)
+      at Object.require (tests/reviews.test.js:2:13)
+
+PASS tests/reviews.test.js
+  Add a review
+    âˆš TC-REV-01: a player can review a finished paid booking (33 ms)
+    âˆš TC-REV-02: the comment is optional (8 ms)
+    âˆš TC-REV-03: a comment with only spaces is saved as no comment (6 ms)
+    âˆš TC-REV-04: spaces around a comment are removed (6 ms)
+    âˆš TC-REV-05: reviewing without a token is refused (5 ms)
+    âˆš TC-REV-06: an owner cannot write a review (8 ms)
+    âˆš TC-REV-07: a player cannot review another player's booking (5 ms)
+    âˆš TC-REV-08: reviewing a booking that does not exist gives 404 (5 ms)
+    âˆš TC-REV-09: a review without a booking id is refused (5 ms)
+    âˆš TC-REV-10: a review without a rating is refused (6 ms)
+    âˆš TC-REV-11: ratings that are not whole numbers from 1 to 5 are refused (23 ms)
+    âˆš TC-REV-12: a comment that is not text is refused (5 ms)
+    âˆš TC-REV-13: a comment can have 500 characters but not 501 (10 ms)
+    âˆš TC-REV-14: a booking that was not paid cannot be reviewed (4 ms)
+    âˆš TC-REV-15: a cancelled booking cannot be reviewed (5 ms)
+    âˆš TC-REV-16: a booking whose slot has not finished cannot be reviewed yet (5 ms)
+    âˆš TC-REV-17: a booking can only be reviewed once (46 ms)
+    âˆš TC-REV-18: the owner is notified about a new review (21 ms)
+  Facility reviews
+    âˆš TC-REV-19: the list has the average, the count and the newest review first (23 ms)
+    âˆš TC-REV-20: reviews show only the first name and no email (3 ms)
+    âˆš TC-REV-21: a facility with no reviews has no average (3 ms)
+    âˆš TC-REV-22: a facility that is not approved or does not exist gives 404 (7 ms)
+    âˆš TC-REV-23: the review list needs a login (2 ms)
+  Ratings in other lists
+    âˆš TC-REV-24: search results show the average rating and review count (10 ms)
+    âˆš TC-REV-25: the bookings list shows the rating of reviewed bookings only (18 ms)
+
+  console.error
+    â—‡ injected env (11) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const express = require('express');
+      3 | const cors = require('cors');
+      4 | const pool = require('./db');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (index.js:1:19)
+      at Object.require (tests/bookings.test.js:2:13)
+
+PASS tests/bookings.test.js
+  Create a booking
+    âˆš TC-BKG-01: a player can book an available slot and it is held as pending (20 ms)
+    âˆš TC-BKG-02: the same player cannot book the same slot twice (11 ms)
+    âˆš TC-BKG-03: a second player cannot book a slot that is already held (13 ms)
+    âˆš TC-BKG-04: booking without a token is refused (3 ms)
+    âˆš TC-BKG-05: an owner cannot book a slot (4 ms)
+    âˆš TC-BKG-06: booking without a slot id is refused (3 ms)
+    âˆš TC-BKG-07: booking a slot that does not exist gives 404 (4 ms)
+    âˆš TC-BKG-08: a slot of a facility that is not approved cannot be booked (6 ms)
+    âˆš TC-BKG-09: a slot that has already started cannot be booked (5 ms)
+    âˆš TC-BKG-10: a closed slot cannot be booked (5 ms)
+    âˆš TC-BKG-11: when a hold has expired the slot can be booked by someone else (14 ms)
+    âˆš TC-BKG-12: two players booking the same slot at the same time, only one wins (165 ms)
+  Player booking list
+    âˆš TC-BKG-13: a player sees their own booking with the facility name (11 ms)
+    âˆš TC-BKG-14: a player does not see another player's bookings (7 ms)
+    âˆš TC-BKG-15: the player list is refused without a token and for owners (6 ms)
+  Cancel a booking
+    âˆš TC-BKG-16: a player can cancel a pending booking and the slot is free again (19 ms)
+    âˆš TC-BKG-17: a player cannot cancel another player's booking (15 ms)
+    âˆš TC-BKG-18: cancelling a booking twice gives 409 (20 ms)
+    âˆš TC-BKG-19: a paid (confirmed) booking can be cancelled and frees the slot (13 ms)
+    âˆš TC-BKG-20: a booking id that is not a number gives 400 (5 ms)
+    âˆš TC-BKG-21: a booking whose slot has already started cannot be cancelled (5 ms)
+  Owner bookings and slot guard
+    âˆš TC-BKG-22: an owner sees bookings at their facility with the player contact details (4 ms)
+    âˆš TC-BKG-23: an owner does not see bookings of another owner's facility (4 ms)
+    âˆš TC-BKG-24: the owner booking list is refused for players and without a token (10 ms)
+    âˆš TC-BKG-25: an owner cannot close or reopen a slot that has an active booking (24 ms)
+    âˆš TC-BKG-26: after the booking is cancelled the owner can change the slot again (33 ms)
+    âˆš TC-BKG-27: an expired hold does not stop the owner from changing the slot (23 ms)
+
+  console.error
+    â—‡ injected env (11) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const express = require('express');
+      3 | const cors = require('cors');
+      4 | const pool = require('./db');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (index.js:1:19)
+      at Object.require (tests/payments.test.js:14:13)
+
+PASS tests/payments.test.js
+  Start a payment
+    âˆš TC-PAY-01: paying a pending booking returns the Stripe page and saves the session (26 ms)
+    âˆš TC-PAY-02: starting a payment holds the slot for about 30 minutes (13 ms)
+    âˆš TC-PAY-03: paying again while the Stripe page is still open reuses it (16 ms)
+    âˆš TC-PAY-04: a new Stripe page is made when the old one has expired (15 ms)
+    âˆš TC-PAY-05: a player cannot pay for another player's booking (11 ms)
+    âˆš TC-PAY-06: paying is refused without a token and for owners (12 ms)
+    âˆš TC-PAY-07: a booking id that is not a number gives 400 (4 ms)
+    âˆš TC-PAY-08: a booking that is already paid cannot be paid again (9 ms)
+    âˆš TC-PAY-09: a cancelled booking cannot be paid (61 ms)
+    âˆš TC-PAY-10: a booking whose hold has run out cannot be paid (12 ms)
+    âˆš TC-PAY-11: if Stripe fails the player gets 502 and the booking is unchanged (14 ms)
+  Confirm a payment
+    âˆš TC-PAY-12: a paid session confirms the booking and books the slot (18 ms)
+    âˆš TC-PAY-13: confirming twice is fine and does not ask Stripe again (19 ms)
+    âˆš TC-PAY-14: an unpaid session does not confirm the booking (14 ms)
+    âˆš TC-PAY-15: confirming a booking with no payment started gives 400 (10 ms)
+    âˆš TC-PAY-16: confirming is refused for other players, without a token and for owners (18 ms)
+    âˆš TC-PAY-17: a booking id that is not a number gives 400 when confirming (3 ms)
+    âˆš TC-PAY-18: money that arrives after the booking was cancelled is refunded (36 ms)
+  Cancel and Stripe
+    âˆš TC-PAY-19: cancelling a booking closes its open Stripe page (23 ms)
+    âˆš TC-PAY-20: cancelling a paid booking refunds the payment and frees the slot (33 ms)
+    âˆš TC-PAY-21: cancelling a booking that never started paying does not call Stripe (23 ms)
+    âˆš TC-PAY-22: the booking is still cancelled if Stripe cannot be reached (34 ms)
+
+  console.error
+    â—‡ injected env (11) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const express = require('express');
+      3 | const cors = require('cors');
+      4 | const pool = require('./db');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (index.js:1:19)
+      at Object.require (tests/facilities.test.js:4:13)
+
+PASS tests/facilities.test.js
+  Add facility
+    âˆš TC-FAC-01: owner can add a facility and it starts as pending (83 ms)
+    âˆš TC-FAC-02: facility without a photo is rejected and nothing is saved (13 ms)
+    âˆš TC-FAC-03: name that is too short is rejected (10 ms)
+    âˆš TC-FAC-04: missing address is rejected (12 ms)
+    âˆš TC-FAC-05: negative price is rejected (11 ms)
+    âˆš TC-FAC-06: price that is not a number is rejected (11 ms)
+    âˆš TC-FAC-07: facility with no sport is rejected (14 ms)
+    âˆš TC-FAC-08: sport that is not in the list is rejected (10 ms)
+    âˆš TC-FAC-09: latitude without longitude is rejected (10 ms)
+    âˆš TC-FAC-10: facility can be saved without a map position (11 ms)
+    âˆš TC-FAC-11: a file that is not JPEG or PNG is rejected and nothing is saved (7 ms)
+    âˆš TC-FAC-12: a photo over 5 MB is rejected (41 ms)
+    âˆš TC-FAC-13: more than 10 photos are rejected (21 ms)
+    âˆš TC-FAC-14: a player cannot add a facility (6 ms)
+    âˆš TC-FAC-15: adding a facility without logging in is blocked (6 ms)
+  My facilities
+    âˆš TC-FAC-16: owner sees only their own facilities with approval status (6 ms)
+    âˆš TC-FAC-17: another owner does not see these facilities (7 ms)
+  Edit facility and photos
+    âˆš TC-FAC-18: owner can edit their own facility and it stays pending (10 ms)
+    âˆš TC-FAC-19: an invalid edit leaves the saved values unchanged (14 ms)
+    âˆš TC-FAC-20: another owner cannot view or edit this owner's facility (24 ms)
+    âˆš TC-FAC-22: a price of 0 is accepted (8 ms)
+    âˆš TC-FAC-23: editing a facility that does not exist gives 404 (6 ms)
+    âˆš TC-FAC-24: adding photos keeps the valid ones and lists the rejected ones (15 ms)
+    âˆš TC-FAC-25: a facility cannot go over 10 photos (44 ms)
+    âˆš TC-FAC-26: owner can remove a photo (11 ms)
+    âˆš TC-FAC-27: the last photo cannot be removed (19 ms)
+    âˆš TC-FAC-28: another owner cannot add or remove this facility's photos (19 ms)
+    âˆš TC-FAC-29: sports list is available to the form (5 ms)
+
+  console.error
+    â—‡ injected env (11) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const express = require('express');
+      3 | const cors = require('cors');
+      4 | const pool = require('./db');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (index.js:1:19)
+      at Object.require (tests/slots.test.js:2:13)
+
+PASS tests/slots.test.js
+  Add slots
+    âˆš TC-SLOT-01: owner can add back-to-back slots and they start as available (13 ms)
+    âˆš TC-SLOT-02: a slot overlapping an existing one is refused and nothing is saved (10 ms)
+    âˆš TC-SLOT-03: two new slots overlapping each other are refused (7 ms)
+    âˆš TC-SLOT-04: a slot that starts in the past is refused (6 ms)
+    âˆš TC-SLOT-05: end time before the start time is refused (3 ms)
+    âˆš TC-SLOT-06: missing or invalid times are refused (7 ms)
+    âˆš TC-SLOT-07: an empty list of slots is refused (4 ms)
+    âˆš TC-SLOT-08: more than 50 slots at once are refused (3 ms)
+    âˆš TC-SLOT-09: a player cannot add slots (3 ms)
+    âˆš TC-SLOT-10: adding slots without logging in is blocked (2 ms)
+    âˆš TC-SLOT-11: another owner cannot add slots to this owner's facility (4 ms)
+    âˆš TC-SLOT-12: adding slots to a facility that does not exist gives 404 (3 ms)
+  List slots
+    âˆš TC-SLOT-13: the list shows only upcoming slots, earliest first (7 ms)
+    âˆš TC-SLOT-14: another owner cannot list this owner's slots (3 ms)
+    âˆš TC-SLOT-15: a player cannot use the owner slot list (3 ms)
+  Change slot status and delete
+    âˆš TC-SLOT-16: owner can mark a slot as booked (4 ms)
+    âˆš TC-SLOT-17: the owner cannot set a slot to held by hand (4 ms)
+    âˆš TC-SLOT-18: an unknown status is refused (5 ms)
+    âˆš TC-SLOT-19: another owner cannot change this owner's slot (6 ms)
+    âˆš TC-SLOT-20: a slot from a different facility gives 404 (6 ms)
+    âˆš TC-SLOT-21: a booked slot cannot be deleted (6 ms)
+    âˆš TC-SLOT-22: another owner cannot delete this owner's slot (4 ms)
+    âˆš TC-SLOT-23: owner can delete an available slot (6 ms)
+
+  console.error
+    â—‡ injected env (11) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const request = require('supertest');
+      3 | const bcrypt = require('bcryptjs');
+      4 | const app = require('../index');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (tests/search.test.js:1:19)
+
+  console.error
+    â—‡ injected env (0) from .env
+
+    > 1 | require('dotenv').config();
+        |                   ^
+      2 | const express = require('express');
+      3 | const cors = require('cors');
+      4 | const pool = require('./db');
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (index.js:1:19)
+      at Object.require (tests/search.test.js:4:13)
+
+PASS tests/search.test.js
+  Facility search
+    âˆš TC-SRCH-01: only approved facilities are listed, pending and blocked are hidden (10 ms)
+    âˆš TC-SRCH-02: keyword also matches the address (5 ms)
+    âˆš TC-SRCH-03: sport filter keeps only facilities with that sport (5 ms)
+    âˆš TC-SRCH-04: maximum price filter (4 ms)
+    âˆš TC-SRCH-05: minimum price filter (4 ms)
+    âˆš TC-SRCH-06: minimum price above maximum price is refused (4 ms)
+    âˆš TC-SRCH-07: negative price is refused (9 ms)
+    âˆš TC-SRCH-08: search without logging in is blocked (3 ms)
+    âˆš TC-SRCH-09: results show sports and photos but no owner details (4 ms)
+    âˆš TC-SRCH-10: a search with no match returns an empty list (4 ms)
+  Facility search by distance
+    âˆš TC-SRCH-11: results are sorted nearest first and show the distance (5 ms)
+    âˆš TC-SRCH-12: radius keeps only facilities inside it (5 ms)
+    âˆš TC-SRCH-13: a far away point with a small radius finds nothing (4 ms)
+    âˆš TC-SRCH-14: facilities without a location are left out of a distance search (4 ms)
+    âˆš TC-SRCH-15: without a location the same facility is listed with no distance (4 ms)
+    âˆš TC-SRCH-16: latitude without longitude is refused (3 ms)
+    âˆš TC-SRCH-17: radius without a location is refused (3 ms)
+    âˆš TC-SRCH-18: radius of 0 is refused (4 ms)
+    âˆš TC-SRCH-19: a pending facility stays hidden even in a distance search (4 ms)
+  Facility details
+    âˆš TC-SRCH-20: an approved facility is returned with its sports, photos and slots (10 ms)
+    âˆš TC-SRCH-21: slots are upcoming only, in order, with their status (4 ms)
+    âˆš TC-SRCH-22: details show no owner and no approval status (4 ms)
+    âˆš TC-SRCH-23: a pending facility gives 404 (4 ms)
+    âˆš TC-SRCH-24: a blocked facility gives 404 (3 ms)
+    âˆš TC-SRCH-25: a facility that does not exist gives 404 (4 ms)
+    âˆš TC-SRCH-26: an id that is not a number gives 404 (3 ms)
+    âˆš TC-SRCH-27: details without logging in are blocked (2 ms)
+  Sports list for the filter
+    âˆš TC-SRCH-28: the filter gets the full sports list (4 ms)
+    âˆš TC-SRCH-29: the sports list needs a login (2 ms)
+
+Test Suites: 10 passed, 10 total
+Tests:       274 passed, 274 total
+Snapshots:   0 total
+Time:        16.352 s
+Ran all test suites.
+

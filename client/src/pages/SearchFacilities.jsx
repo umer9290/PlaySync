@@ -4,6 +4,7 @@ import { apiRequest, API_URL } from '../api';
 import { useAuth } from '../context/AuthContext';
 import FacilitiesMap from '../components/FacilitiesMap';
 import NotificationBell from '../components/NotificationBell';
+import Stars from '../components/Stars';
 
 function SearchFacilities() {
   const { user, logout } = useAuth();
@@ -276,6 +277,16 @@ function SearchFacilities() {
                 </div>
                 <p className="text-sm text-gray-600">{f.address}</p>
                 <p className="text-sm mt-1">PKR {f.price_per_slot.toLocaleString()} per slot</p>
+                {f.review_count > 0 ? (
+                  <p className="text-sm mt-1">
+                    <Stars value={f.avg_rating} /> {f.avg_rating.toFixed(1)}{' '}
+                    <span className="text-gray-500">
+                      ({f.review_count} {f.review_count === 1 ? 'review' : 'reviews'})
+                    </span>
+                  </p>
+                ) : (
+                  <p className="text-sm text-gray-500 mt-1">No reviews yet</p>
+                )}
                 <div className="flex flex-wrap gap-1 mt-2">
                   {f.sports.map((s) => (
                     <span key={s} className="text-xs bg-gray-100 px-2 py-1 rounded">

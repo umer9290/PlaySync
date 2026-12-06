@@ -6,6 +6,7 @@ import { greenIcon } from '../components/greenMarker';
 import { apiRequest, API_URL } from '../api';
 import { useAuth } from '../context/AuthContext';
 import NotificationBell from '../components/NotificationBell';
+import Stars from '../components/Stars';
 
 const statusStyles = {
   available: 'bg-green-100 text-green-800',
@@ -71,6 +72,14 @@ function FacilityDetails() {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [bookingSlotId, setBookingSlotId] = useState(null);
   const [bookError, setBookError] = useState('');
+  const [reviewData, setReviewData] = useState(null);
+
+  // the reviews and the average rating of this facility
+  useEffect(() => {
+    apiRequest('/api/reviews/facility/' + id)
+      .then((data) => setReviewData(data))
+      .catch(() => {});
+  }, [id]);
 
   useEffect(() => {
     apiRequest('/api/search/facilities/' + id)
@@ -92,7 +101,7 @@ function FacilityDetails() {
     navigate('/login');
   }
 
-    // the player presses Book on a free slot
+  // the player presses Book on a free slot
   async function handleBook(slot) {
     const when =
       dayLabel(slot.start_time) +
@@ -211,6 +220,12 @@ function FacilityDetails() {
                 <p className="mt-2 font-medium">
                   PKR {facility.price_per_slot.toLocaleString()} per slot
                 </p>
+                {reviewData && reviewData.count > 0 && (
+                  <p className="text-sm mt-1">
+                    <Stars value={reviewData.average} /> {reviewData.average.toFixed(1)}{' '}
+                    <span className="text-gray-500">({reviewData.count})</span>
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-1 mt-3">
                   {facility.sports.map((s) => (
                     <span key={s} className="text-xs bg-gray-100 px-2 py-1 rounded">
@@ -233,9 +248,9 @@ function FacilityDetails() {
 
             <div className="bg-white rounded-lg shadow p-6 mt-6">
               <h3 className="text-lg font-bold mb-3">Upcoming slots</h3>
-                {bookError && (
-                  <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{bookError}</div>
-                )}
+              {bookError && (
+                <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{bookError}</div>
+              )}
 
               {days.length === 0 && (
                 <p className="text-gray-500">The owner has not added any upcoming slots yet.</p>
@@ -275,6 +290,38 @@ function FacilityDetails() {
               <p className="text-xs text-gray-500">
                 Press Book on a free slot. It is held for you for 10 minutes.
               </p>
+            </div>
+
+            <div className="bg-white rounded-lg shadow p-6 mt-6">
+              <h3 className="text-lg font-bold mb-3">Reviews</h3>
+
+              {reviewData && reviewData.count === 0 && (
+                <p className="text-gray-500">
+                  No reviews yet. Players can review a facility after their booking.
+                </p>
+              )}
+
+              {reviewData && reviewData.count > 0 && (
+                <div>
+                  <p className="mb-4">
+                    <Stars value={reviewData.average} />{' '}
+                    <span className="font-medium">{reviewData.average.toFixed(1)}</span>{' '}
+                    <span className="text-gray-500 text-sm">
+                      ({reviewData.count} {reviewData.count === 1 ? 'review' : 'reviews'})
+                    </span>
+                  </p>
+                  {reviewData.reviews.map((r) => (
+                    <div key={r.id} className="border-t border-gray-100 py-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium">{r.player_name}</p>
+                        <p className="text-xs text-gray-500">{dayLabel(r.created_at)}</p>
+                      </div>
+                      <Stars value={r.rating} />
+                      {r.comment && <p className="text-sm text-gray-700 mt-1">{r.comment}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

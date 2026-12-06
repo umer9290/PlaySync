@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { greenIcon } from './greenMarker';
+import { addDarkTiles, enableMapGestures, redIcon } from './mapTheme';
 
 const KARACHI = [24.8607, 67.0011];
 
@@ -25,7 +25,7 @@ function MapPicker({ latitude, longitude, address, onChange }) {
     if (markerRef.current) {
       markerRef.current.setLatLng([lat, lng]);
     } else {
-      const marker = L.marker([lat, lng], { draggable: true, icon: greenIcon }).addTo(map);
+      const marker = L.marker([lat, lng], { draggable: true, icon: redIcon }).addTo(map);
       marker.on('dragend', () => {
         const p = marker.getLatLng();
         sendPosition(p.lat, p.lng);
@@ -41,10 +41,8 @@ function MapPicker({ latitude, longitude, address, onChange }) {
     const start = hasPin ? [Number(latitude), Number(longitude)] : KARACHI;
 
     const map = L.map(mapDiv.current).setView(start, hasPin ? 15 : 11);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(map);
+    addDarkTiles(map);
+    enableMapGestures(map);
 
     map.on('click', (e) => {
       placeMarker(e.latlng.lat, e.latlng.lng);
@@ -54,7 +52,7 @@ function MapPicker({ latitude, longitude, address, onChange }) {
 
     // edit mode: show the saved pin
     if (hasPin) {
-      const marker = L.marker(start, { draggable: true, icon: greenIcon }).addTo(map);
+      const marker = L.marker(start, { draggable: true, icon: redIcon }).addTo(map);
       marker.on('dragend', () => {
         const p = marker.getLatLng();
         sendPosition(p.lat, p.lng);
@@ -112,15 +110,15 @@ function MapPicker({ latitude, longitude, address, onChange }) {
   const hasPin = latitude !== '' && longitude !== '';
 
   return (
-    <div className="mb-4">
-      <div ref={mapDiv} className="relative z-0 w-full rounded border border-gray-300" style={{ height: '300px' }} />
+    <div className="mb-6">
+      <div ref={mapDiv} className="relative z-0 w-full rounded-2xl border border-line overflow-hidden" style={{ height: '300px' }} />
 
       <div className="flex flex-wrap items-center gap-3 mt-2">
         <button
           type="button"
           onClick={handleFind}
           disabled={searching}
-          className="text-sm bg-gray-200 px-3 py-1 rounded hover:bg-gray-300 disabled:opacity-50"
+          className="btn btn-ghost btn-sm"
         >
           {searching ? 'Searching...' : 'Find address on map'}
         </button>
@@ -128,16 +126,16 @@ function MapPicker({ latitude, longitude, address, onChange }) {
           <button
             type="button"
             onClick={handleRemovePin}
-            className="text-sm text-red-600 font-medium"
+            className="link-danger text-sm"
           >
             Remove pin
           </button>
         )}
-        <span className="text-sm text-gray-600">
+        <span className="text-sm text-muted">
           {hasPin ? 'Pin placed. Drag it to fine tune.' : 'No pin yet. Click on the map to place one.'}
         </span>
       </div>
-      {message && <p className="text-sm text-red-600 mt-1">{message}</p>}
+      {message && <p className="text-sm text-bad mt-1">{message}</p>}
     </div>
   );
 }

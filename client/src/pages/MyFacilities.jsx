@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { apiRequest, API_URL } from '../api';
+import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
-import NotificationBell from '../components/NotificationBell';
-
-const statusStyles = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  approved: 'bg-green-100 text-green-800',
-  rejected: 'bg-red-100 text-red-800',
-  blocked: 'bg-gray-200 text-gray-800',
-};
+import FacilityImage from '../components/FacilityImage';
+import Icon from '../components/Icon';
+import SportIcon from '../components/SportIcon';
+import { PageHeader, EmptyState, ErrorAlert, ListSkeleton, StatusBadge } from '../components/ui';
 
 function MyFacilities() {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const [facilities, setFacilities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,118 +30,72 @@ function MyFacilities() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleLogout() {
-    logout();
-    navigate('/login');
-  }
-
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-white shadow">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-green-700">PlaySync</h1>
-          <div className="flex items-center gap-4">
-            <Link to="/owner-bookings" className="text-sm text-green-700 font-medium">
-              Bookings
-            </Link>
-            <NotificationBell />
-            <span className="text-sm text-gray-600">{user.full_name}</span>
-            <button
-              onClick={handleLogout}
-              className="text-sm bg-gray-800 text-white px-3 py-1 rounded"
-            >
-              Log out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold">My Facilities</h2>
-          <Link
-            to="/facilities/new"
-            className="bg-green-600 text-white px-4 py-2 rounded font-medium hover:bg-green-700"
-          >
-            Add facility
+    <main className="page">
+      <PageHeader
+        title="My facilities"
+        subtitle="Manage your venues, photos and time slots."
+        action={
+          <Link to="/facilities/new" className="btn btn-primary">
+            <Icon name="plus" className="w-5 h-5" /> Add facility
           </Link>
-        </div>
+        }
+      />
 
-        {error && (
-          <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{error}</div>
-        )}
+      <ErrorAlert>{error}</ErrorAlert>
 
-        {loading && <p className="text-gray-500">Loading...</p>}
+      {loading && <ListSkeleton rows={3} height="h-44" />}
 
-        {!loading && !error && facilities.length === 0 && (
-          <div className="bg-white rounded-lg shadow p-10 text-center">
-            <p className="text-lg font-medium mb-1">You have no facilities yet</p>
-            <p className="text-gray-500 mb-6">
-              Add your first facility so players can find and book it.
-            </p>
-            <Link
-              to="/facilities/new"
-              className="bg-green-600 text-white px-4 py-2 rounded font-medium hover:bg-green-700"
-            >
-              Add facility
-            </Link>
-          </div>
-        )}
+      {!loading && !error && facilities.length === 0 && (
+        <EmptyState icon="building" title="You have no facilities yet" text="Add your first facility so players can find and book it.">
+          <Link to="/facilities/new" className="btn btn-primary">
+            <Icon name="plus" className="w-5 h-5" /> Add facility
+          </Link>
+        </EmptyState>
+      )}
 
-        <div className="space-y-4">
-          {facilities.map((f) => (
-            <div key={f.id} className="bg-white rounded-lg shadow flex flex-col sm:flex-row overflow-hidden">
-              {f.photos.length > 0 && (
-                <img
-                  src={API_URL + f.photos[0].url}
-                  alt={f.name}
-                  className="w-full sm:w-48 h-40 object-cover"
-                />
-              )}
-              <div className="p-4 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-lg font-bold">{f.name}</h3>
-                  <span
-                    className={
-                      'text-xs font-medium px-2 py-1 rounded capitalize ' +
-                      (statusStyles[f.approval_status] || '')
-                    }
-                  >
-                    {f.approval_status}
+      <div className="grid gap-5">
+        {facilities.map((f) => (
+          <div key={f.id} className="card card-hover overflow-hidden flex flex-col sm:flex-row">
+            <div className="sm:w-72 sm:shrink-0 aspect-[16/10] sm:aspect-auto relative bg-raised overflow-hidden">
+              <FacilityImage facility={f} showIcon={false} className="absolute inset-0 w-full h-full object-cover" />
+            </div>
+            <div className="p-5 sm:p-6 flex-1 min-w-0">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-2xl font-bold leading-tight">{f.name}</h3>
+                <StatusBadge status={f.approval_status} />
+              </div>
+              <p className="text-sm text-muted mt-1.5 flex items-center gap-1.5">
+                <Icon name="pin" className="w-4 h-4" /> {f.address}
+              </p>
+              <p className="text-lg font-bold mt-2">
+                PKR {f.price_per_slot.toLocaleString()} <span className="text-sm font-medium text-muted">per slot</span>
+              </p>
+              <div className="flex flex-wrap gap-1.5 mt-3">
+                {f.sports.map((s) => (
+                  <span key={s} className="chip">
+                    <SportIcon sport={s} className="w-3.5 h-3.5 text-brand-hot" /> {s}
                   </span>
-                </div>
-                <p className="text-sm text-gray-600">{f.address}</p>
-                <p className="text-sm mt-1">
-                  PKR {f.price_per_slot.toLocaleString()} per slot
+                ))}
+              </div>
+              {f.decision_reason && (
+                <p className="text-sm text-bad mt-3 flex items-start gap-2">
+                  <Icon name="alert" className="w-4 h-4 mt-0.5 shrink-0" /> Reason: {f.decision_reason}
                 </p>
-                <div className="flex flex-wrap gap-1 mt-2">
-                  {f.sports.map((s) => (
-                    <span key={s} className="text-xs bg-gray-100 px-2 py-1 rounded">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-                {f.decision_reason && (
-                  <p className="text-sm text-red-700 mt-2">Reason: {f.decision_reason}</p>
-                )}
-                <Link
-                  to={'/facilities/' + f.id + '/edit'}
-                  className="inline-block mt-3 text-sm text-green-700 font-medium"
-                >
-                  Edit
+              )}
+              <div className="flex flex-wrap gap-3 mt-5">
+                <Link to={'/facilities/' + f.id + '/edit'} className="btn btn-ghost btn-sm">
+                  <Icon name="edit" className="w-4 h-4" /> Edit
                 </Link>
-                <Link
-                  to={'/facilities/' + f.id + '/slots'}
-                  className="inline-block mt-3 ml-4 text-sm text-green-700 font-medium"
-                >
-                  Manage slots
+                <Link to={'/facilities/' + f.id + '/slots'} className="btn btn-ghost btn-sm">
+                  <Icon name="calendar" className="w-4 h-4" /> Manage slots
                 </Link>
               </div>
             </div>
-          ))}
-        </div>
-      </main>
-    </div>
+          </div>
+        ))}
+      </div>
+    </main>
   );
 }
 

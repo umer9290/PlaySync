@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
+import AuthShell from '../components/AuthShell';
+import Field from '../components/Field';
+import Icon from '../components/Icon';
 
 function Register() {
   const [fullName, setFullName] = useState('');
@@ -11,6 +14,7 @@ function Register() {
   const [role, setRole] = useState('owner');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -29,7 +33,7 @@ function Register() {
       return;
     }
 
-        // phone is optional: 03001234567 or +92 300 1234567
+    // phone is optional: 03001234567 or +92 300 1234567
     if (phone.trim() !== '') {
       if (!/^[\d\s+-]+$/.test(phone.trim())) {
         setError('Phone number can only have digits, spaces, dashes and a leading +');
@@ -60,89 +64,146 @@ function Register() {
     }
   }
 
-  return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white w-full max-w-md p-8 rounded-lg shadow"
-      >
-        <h1 className="text-2xl font-bold text-green-700 mb-1">PlaySync</h1>
-        <p className="text-gray-600 mb-6">Create your account</p>
+  // live hints while typing (the real checks run again when the form is sent)
+  const phoneCleaned = phone.replace(/[\s-]/g, '');
+  const phoneBad = phone.trim() !== '' && !/^(03\d{9}|\+923\d{9})$/.test(phoneCleaned);
+  const rules = [
+    { ok: password.length >= 8, text: 'At least 8 characters' },
+    { ok: /\d/.test(password), text: 'At least one number' },
+  ];
 
+  const roles = [
+    { value: 'player', title: 'Player', text: 'Book courts and find games', icon: 'whistle' },
+    { value: 'owner', title: 'Facility owner', text: 'List and manage your venue', icon: 'building' },
+  ];
+
+  return (
+    <AuthShell
+      wide
+      title="Create your account"
+      subtitle="Join PlaySync in under a minute."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/login" className="link">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit}>
         {error && (
-          <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">
-            {error}
+          <div className="alert alert-error" role="alert">
+            <Icon name="alert" className="w-5 h-5 shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 
-        <label className="block text-sm font-medium mb-1">Full name</label>
-        <input
-          type="text"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
-        />
+        <p className="label">I am a</p>
+        <div className="grid grid-cols-2 gap-3 mb-5">
+          {roles.map((r) => (
+            <button
+              type="button"
+              key={r.value}
+              onClick={() => setRole(r.value)}
+              aria-pressed={role === r.value}
+              className={
+                'text-left rounded-2xl p-4 border transition-all duration-200 ' +
+                (role === r.value
+                  ? 'border-brand-hot bg-brand/15 shadow-[0_0_0_3px_rgba(255,51,71,0.15)]'
+                  : 'border-line bg-white/[0.03] hover:border-[#3a3a44] hover:bg-white/[0.06]')
+              }
+            >
+              <Icon name={r.icon} className={'w-6 h-6 mb-2 ' + (role === r.value ? 'text-brand-hot' : 'text-muted')} />
+              <span className="block font-semibold">{r.title}</span>
+              <span className="block text-xs text-muted mt-0.5">{r.text}</span>
+            </button>
+          ))}
+        </div>
 
-        <label className="block text-sm font-medium mb-1">Email</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
-        />
+        <div className="grid sm:grid-cols-2 gap-x-4">
+          <Field label="Full name" icon="user">
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Your name"
+              autoComplete="name"
+              className="input pl-11"
+            />
+          </Field>
 
-        <label className="block text-sm font-medium mb-1">
-          Phone number <span className="text-gray-500 font-normal">(optional)</span>
-        </label>
-        <input
-          type="tel"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="e.g. 03001234567"
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-1"
-        />
+          <Field label="Email" icon="mail">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              className="input pl-11"
+            />
+          </Field>
+        </div>
 
-        <p className="text-xs text-gray-500 mb-4">
-          Format: 03001234567 or +92 300 1234567
-        </p>
-
-        <label className="block text-sm font-medium mb-1">Password</label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-1"
-        />
-        <p className="text-xs text-gray-500 mb-4">
-          At least 8 characters, with at least one number
-        </p>
-
-        <label className="block text-sm font-medium mb-1">I am a</label>
-        <select
-          value={role}
-          onChange={(e) => setRole(e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-6"
+        <Field
+          label="Phone number (optional)"
+          icon="phone"
+          hint="Format: 03001234567 or +92 300 1234567"
+          error={phoneBad ? 'This does not look like a valid number yet' : ''}
         >
-          <option value="owner">Facility owner</option>
-          <option value="player">Player</option>
-        </select>
+          <input
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="e.g. 03001234567"
+            autoComplete="tel"
+            className="input pl-11"
+          />
+        </Field>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-green-600 text-white py-2 rounded font-medium hover:bg-green-700 disabled:opacity-50"
+        <Field
+          label="Password"
+          icon="lock"
+          right={
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="text-muted hover:text-white p-1"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              <Icon name={showPassword ? 'eye-off' : 'eye'} className="w-[18px] h-[18px]" />
+            </button>
+          }
         >
-          {loading ? 'Creating account...' : 'Register'}
+          <input
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Choose a password"
+            autoComplete="new-password"
+            className="input pl-11 pr-11"
+          />
+        </Field>
+        <ul className="-mt-2 mb-5 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+          {rules.map((r) => (
+            <li key={r.text} className={'flex items-center gap-1.5 ' + (r.ok ? 'text-ok' : 'text-muted')}>
+              <Icon name={r.ok ? 'check-circle' : 'clock'} className="w-3.5 h-3.5" />
+              {r.text}
+            </li>
+          ))}
+        </ul>
+
+        <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">
+          {loading ? (
+            'Creating account...'
+          ) : (
+            <>
+              Create account <Icon name="arrow-right" className="w-5 h-5" />
+            </>
+          )}
         </button>
-
-        <p className="text-sm text-gray-600 mt-4 text-center">
-          Already have an account?{' '}
-          <Link to="/login" className="text-green-700 font-medium">
-            Log in
-          </Link>
-        </p>
       </form>
-    </div>
+    </AuthShell>
   );
 }
 

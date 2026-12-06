@@ -1,15 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
-import NotificationBell from '../components/NotificationBell';
-
-const statusStyles = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  confirmed: 'bg-green-100 text-green-800',
-  cancelled: 'bg-gray-200 text-gray-700',
-  expired: 'bg-red-100 text-red-800',
-};
+import Icon from '../components/Icon';
+import { PageHeader, EmptyState, ErrorAlert, ListSkeleton, StatusBadge } from '../components/ui';
 
 function dayLabel(iso) {
   return new Date(iso).toLocaleDateString('en-GB', {
@@ -25,7 +19,7 @@ function timeLabel(iso) {
 }
 
 function OwnerBookings() {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -48,96 +42,85 @@ function OwnerBookings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleLogout() {
-    logout();
-    navigate('/login');
-  }
-
   const shown = filter === 'all' ? bookings : bookings.filter((b) => b.status === filter);
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-white shadow">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-green-700">PlaySync</h1>
-          <div className="flex items-center gap-4">
-            <Link to="/my-facilities" className="text-sm text-green-700 font-medium">
-              My facilities
-            </Link>
-            <NotificationBell />
-            <span className="text-sm text-gray-600">{user.full_name}</span>
-            <button
-              onClick={handleLogout}
-              className="text-sm bg-gray-800 text-white px-3 py-1 rounded"
-            >
-              Log out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold">Bookings</h2>
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="border border-gray-300 rounded px-3 py-2 text-sm bg-white"
-          >
+    <main className="page page-narrow">
+      <PageHeader
+        title="Bookings"
+        subtitle="Bookings players made at your facilities."
+        action={
+          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="input !w-auto min-w-44">
             <option value="all">All bookings</option>
             <option value="pending">Pending</option>
             <option value="confirmed">Confirmed</option>
             <option value="cancelled">Cancelled</option>
             <option value="expired">Expired</option>
           </select>
-        </div>
+        }
+      />
 
-        {error && <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{error}</div>}
+      <ErrorAlert>{error}</ErrorAlert>
 
-        {loading && <p className="text-gray-500">Loading...</p>}
+      {loading && <ListSkeleton rows={3} />}
 
-        {!loading && !error && shown.length === 0 && (
-          <div className="bg-white rounded-lg shadow p-10 text-center">
-            <p className="text-lg font-medium mb-1">No bookings to show</p>
-            <p className="text-gray-500">
-              {filter === 'all'
-                ? 'Bookings made by players at your facilities will appear here.'
-                : 'There are no ' + filter + ' bookings.'}
-            </p>
-          </div>
-        )}
+      {!loading && !error && shown.length === 0 && (
+        <EmptyState
+          icon="calendar"
+          title="No bookings to show"
+          text={
+            filter === 'all'
+              ? 'Bookings made by players at your facilities will appear here.'
+              : 'There are no ' + filter + ' bookings.'
+          }
+        />
+      )}
 
-        <div className="space-y-4">
-          {shown.map((b) => (
-            <div key={b.id} className="bg-white rounded-lg shadow p-4">
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="text-lg font-bold">{b.facility_name}</h3>
-                <span
-                  className={
-                    'text-xs font-medium px-2 py-1 rounded capitalize ' +
-                    (statusStyles[b.status] || '')
-                  }
-                >
-                  {b.status}
+      <div className="grid gap-4">
+        {shown.map((b) => {
+          const d = new Date(b.start_time);
+          return (
+            <div key={b.id} className="card card-hover p-5 sm:p-6">
+              <div className="flex gap-4 sm:gap-5">
+                <div className="shrink-0 w-16 h-20 rounded-2xl bg-brand/10 border border-brand/30 flex flex-col items-center justify-center">
+                  <span className="text-3xl font-extrabold font-display leading-none">{d.getDate()}</span>
+                  <span className="text-xs uppercase tracking-wider text-brand-hot font-bold mt-1">
+                    {d.toLocaleDateString('en-GB', { month: 'short' })}
+                  </span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-2xl font-bold leading-tight">{b.facility_name}</h3>
+                    <StatusBadge status={b.status} />
+                  </div>
+                  <p className="text-sm text-soft mt-1 flex items-center gap-2">
+                    <Icon name="clock" className="w-4 h-4 text-muted" />
+                    {dayLabel(b.start_time)}, {timeLabel(b.start_time)} - {timeLabel(b.end_time)}
+                  </p>
+                  <p className="text-lg font-bold mt-1">PKR {Number(b.price).toLocaleString()}</p>
+                </div>
+              </div>
+
+              <div className="mt-4 pt-4 border-t border-line flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                <span className="flex items-center gap-2.5 font-semibold">
+                  <span className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-hot to-brand-deep grid place-items-center text-xs font-bold">
+                    {String(b.player_name || '?').slice(0, 1).toUpperCase()}
+                  </span>
+                  {b.player_name}
+                </span>
+                <span className="text-soft flex items-center gap-1.5">
+                  <Icon name="mail" className="w-4 h-4 text-muted" /> {b.player_email}
+                </span>
+                <span className="text-soft flex items-center gap-1.5">
+                  <Icon name="phone" className="w-4 h-4 text-muted" />
+                  {b.player_phone ? b.player_phone : 'No phone number given'}
                 </span>
               </div>
-              <p className="text-sm text-gray-700 mt-1">
-                {dayLabel(b.start_time)}, {timeLabel(b.start_time)} - {timeLabel(b.end_time)}
-              </p>
-              <p className="text-sm mt-1">PKR {Number(b.price).toLocaleString()}</p>
-
-              <div className="mt-3 pt-3 border-t border-gray-100 text-sm">
-                <p className="font-medium">{b.player_name}</p>
-                <p className="text-gray-600">{b.player_email}</p>
-                <p className="text-gray-600">
-                  {b.player_phone ? b.player_phone : 'No phone number given'}
-                </p>
-              </div>
             </div>
-          ))}
-        </div>
-      </main>
-    </div>
+          );
+        })}
+      </div>
+    </main>
   );
 }
 

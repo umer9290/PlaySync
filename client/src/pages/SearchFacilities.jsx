@@ -1,24 +1,28 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { apiRequest, API_URL } from '../api';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
 import FacilitiesMap from '../components/FacilitiesMap';
-import NotificationBell from '../components/NotificationBell';
-import Stars from '../components/Stars';
+import FacilityCard, { FacilityCardSkeleton } from '../components/FacilityCard';
+import Icon from '../components/Icon';
+import SportIcon from '../components/SportIcon';
 
 function SearchFacilities() {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [keyword, setKeyword] = useState('');
-  const [sport, setSport] = useState('');
+  // the home page can send us here with ?q=...&sport=...
+  const [keyword, setKeyword] = useState(searchParams.get('q') || '');
+  const [sport, setSport] = useState(searchParams.get('sport') || '');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [radius, setRadius] = useState('10');
   const [location, setLocation] = useState(null); // { lat, lng } once the player shares it
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState('');
-    const [showMap, setShowMap] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [sportOptions, setSportOptions] = useState([]);
   const [facilities, setFacilities] = useState([]);
@@ -35,16 +39,22 @@ function SearchFacilities() {
     setError(err.message);
   }
 
-  // loc is passed in because the location state is not updated yet right after we set it
-  async function runSearch(loc) {
+  // loc is passed in because the location state is not updated yet right after we set it.
+  // over lets a button search with new values before the state has updated
+  async function runSearch(loc, over = {}) {
     setError('');
     setLoading(true);
 
+    const k = over.keyword !== undefined ? over.keyword : keyword;
+    const sp = over.sport !== undefined ? over.sport : sport;
+    const min = over.minPrice !== undefined ? over.minPrice : minPrice;
+    const max = over.maxPrice !== undefined ? over.maxPrice : maxPrice;
+
     const params = new URLSearchParams();
-    if (keyword.trim()) params.append('q', keyword.trim());
-    if (sport) params.append('sport', sport);
-    if (minPrice !== '') params.append('min_price', minPrice);
-    if (maxPrice !== '') params.append('max_price', maxPrice);
+    if (k.trim()) params.append('q', k.trim());
+    if (sp) params.append('sport', sp);
+    if (min !== '') params.append('min_price', min);
+    if (max !== '') params.append('max_price', max);
     if (loc) {
       params.append('lat', loc.lat);
       params.append('lng', loc.lng);
@@ -71,7 +81,21 @@ function SearchFacilities() {
 
   function handleSubmit(e) {
     e.preventDefault();
+    setFiltersOpen(false);
     runSearch(location);
+  }
+
+  function pickSport(s) {
+    setSport(s);
+    runSearch(location, { sport: s });
+  }
+
+  function resetFilters() {
+    setKeyword('');
+    setSport('');
+    setMinPrice('');
+    setMaxPrice('');
+    runSearch(location, { keyword: '', sport: '', minPrice: '', maxPrice: '' });
   }
 
   function handleUseLocation() {
@@ -101,101 +125,154 @@ function SearchFacilities() {
     runSearch(null);
   }
 
-  function handleLogout() {
-    logout();
-    navigate('/login');
-  }
+  const hasFilters = keyword.trim() !== '' || sport !== '' || minPrice !== '' || maxPrice !== '';
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-white shadow">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-green-700">PlaySync</h1>
-          <div className="flex items-center gap-4">
-            <Link to="/my-bookings" className="text-sm text-green-700 font-medium">
-              My bookings
-            </Link>
-            <Link to="/games" className="text-sm text-green-700 font-medium">
-              Find games
-            </Link>
-            <Link to="/my-games" className="text-sm text-green-700 font-medium">
-              My games
-            </Link>
-            <NotificationBell />
-            <span className="text-sm text-gray-600">{user.full_name}</span>
+    <main className="page">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <h1 className="page-title">Find a facility</h1>
+          <p className="page-sub">Search courts and grounds, check free slots and book in seconds.</p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className="btn btn-ghost lg:hidden"
+          >
+            <Icon name="filter" className="w-4 h-4" /> Filters
+          </button>
+          <div className="inline-flex p-1 rounded-xl bg-surface border border-line" role="group" aria-label="View">
             <button
-              onClick={handleLogout}
-              className="text-sm bg-gray-800 text-white px-3 py-1 rounded"
+              type="button"
+              onClick={() => setShowMap(false)}
+              aria-pressed={!showMap}
+              className={
+                'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ' +
+                (!showMap ? 'bg-brand text-white shadow-[0_6px_18px_-6px_#e11d2e]' : 'text-soft hover:text-white')
+              }
             >
-              Log out
+              <Icon name="list" className="w-4 h-4" /> List
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowMap(true)}
+              aria-pressed={showMap}
+              className={
+                'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ' +
+                (showMap ? 'bg-brand text-white shadow-[0_6px_18px_-6px_#e11d2e]' : 'text-soft hover:text-white')
+              }
+            >
+              <Icon name="map" className="w-4 h-4" /> Map
             </button>
           </div>
         </div>
-      </header>
+      </div>
 
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <h2 className="text-2xl font-bold mb-4">Find a facility</h2>
+      {/* sport pills */}
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3 -mx-1 px-1 mb-4">
+        <button
+          type="button"
+          onClick={() => pickSport('')}
+          className={
+            'chip !px-4 !py-2 shrink-0 transition-all ' +
+            (sport === '' ? '!bg-brand !border-brand !text-white' : 'hover:!border-[#4a4a55] hover:text-white')
+          }
+        >
+          All sports
+        </button>
+        {sportOptions.map((s) => (
+          <button
+            type="button"
+            key={s}
+            onClick={() => pickSport(s)}
+            className={
+              'chip !px-4 !py-2 shrink-0 transition-all ' +
+              (sport === s ? '!bg-brand !border-brand !text-white' : 'hover:!border-[#4a4a55] hover:text-white')
+            }
+          >
+            <SportIcon sport={s} className="w-4 h-4" /> {s}
+          </button>
+        ))}
+      </div>
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow p-4 mb-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+      <div className="grid lg:grid-cols-[300px_1fr] gap-6 items-start">
+        {/* ---------- filter panel ---------- */}
+        <form
+          onSubmit={handleSubmit}
+          className={'card p-5 lg:sticky lg:top-24 ' + (filtersOpen ? 'block' : 'hidden lg:block')}
+        >
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-bold uppercase flex items-center gap-2">
+              <Icon name="filter" className="w-5 h-5 text-brand-hot" /> Filters
+            </h2>
+            {hasFilters && (
+              <button type="button" onClick={resetFilters} className="link text-xs">
+                Reset
+              </button>
+            )}
+          </div>
+
+          <label className="label">Name or area</label>
+          <div className="relative mb-4">
+            <Icon name="search" className="w-[18px] h-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input
               type="text"
               placeholder="Name or area"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              className="sm:col-span-2 border border-gray-300 rounded px-3 py-2"
+              className="input pl-11"
             />
-            <select
-              value={sport}
-              onChange={(e) => setSport(e.target.value)}
-              className="border border-gray-300 rounded px-3 py-2"
-            >
-              <option value="">All sports</option>
-              {sportOptions.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 mb-3">
+          <label className="label">Sport</label>
+          <select value={sport} onChange={(e) => setSport(e.target.value)} className="input mb-4">
+            <option value="">All sports</option>
+            {sportOptions.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          <label className="label">Price per slot (PKR)</label>
+          <div className="grid grid-cols-2 gap-2 mb-5">
             <input
               type="number"
               min="0"
-              placeholder="Min price (PKR)"
+              placeholder="Min"
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
-              className="border border-gray-300 rounded px-3 py-2"
+              className="input"
             />
             <input
               type="number"
               min="0"
-              placeholder="Max price (PKR)"
+              placeholder="Max"
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
-              className="border border-gray-300 rounded px-3 py-2"
+              className="input"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 mb-3">
+          <label className="label">Distance</label>
+          <div className="mb-5">
             {!location ? (
               <button
                 type="button"
                 onClick={handleUseLocation}
                 disabled={locating}
-                className="text-sm bg-gray-200 px-3 py-2 rounded hover:bg-gray-300 disabled:opacity-50"
+                className="btn btn-ghost btn-sm w-full"
               >
-                {locating ? 'Finding you...' : 'Use my location'}
+                <Icon name="locate" className="w-4 h-4" /> {locating ? 'Finding you...' : 'Use my location'}
               </button>
             ) : (
-              <>
-                <span className="text-sm text-green-700 font-medium">Using your location</span>
-                <select
-                  value={radius}
-                  onChange={(e) => setRadius(e.target.value)}
-                  className="text-sm border border-gray-300 rounded px-2 py-1"
-                >
+              <div className="grid gap-2">
+                <span className="text-sm text-ok font-semibold flex items-center gap-2">
+                  <Icon name="check-circle" className="w-4 h-4" /> Using your location
+                </span>
+                <select value={radius} onChange={(e) => setRadius(e.target.value)} className="input">
                   <option value="">Any distance</option>
                   <option value="2">Within 2 km</option>
                   <option value="5">Within 5 km</option>
@@ -203,115 +280,82 @@ function SearchFacilities() {
                   <option value="25">Within 25 km</option>
                   <option value="50">Within 50 km</option>
                 </select>
-                <button
-                  type="button"
-                  onClick={handleClearLocation}
-                  className="text-sm text-red-600 font-medium"
-                >
+                <button type="button" onClick={handleClearLocation} className="link-danger text-sm text-left">
                   Clear location
                 </button>
-              </>
+                <p className="text-xs text-muted">
+                  Facilities without a map location are not shown while you search by distance.
+                </p>
+              </div>
             )}
+            {locationNotice && <p className="text-sm text-bad mt-2">{locationNotice}</p>}
           </div>
-          {location && (
-            <p className="text-xs text-gray-500 mb-3">
-              Facilities without a map location are not shown while you search by distance.
-            </p>
-          )}
-          {locationNotice && <p className="text-sm text-red-600 mb-3">{locationNotice}</p>}
 
-          <button
-            type="submit"
-            className="bg-green-600 text-white px-6 py-2 rounded font-medium hover:bg-green-700"
-          >
-            Search
+          <button type="submit" className="btn btn-primary w-full btn-lg">
+            <Icon name="search" className="w-5 h-5" /> Search
           </button>
         </form>
 
-        {error && (
-          <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{error}</div>
-        )}
-
-        {loading && <p className="text-gray-500">Loading...</p>}
-
-        {!loading && !error && facilities.length === 0 && (
-          <div className="bg-white rounded-lg shadow p-10 text-center">
-            <p className="text-lg font-medium mb-1">No facilities found</p>
-            <p className="text-gray-500">Try a different word, sport or price range.</p>
-          </div>
-        )}
-
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-sm text-gray-600">
-            {!loading && facilities.length > 0 ? facilities.length + ' found' : ''}
-          </p>
-          <button
-            type="button"
-            onClick={() => setShowMap(!showMap)}
-            className="text-sm text-green-700 font-medium"
-          >
-            {showMap ? 'Hide map' : 'Show map'}
-          </button>
-        </div>
-
-        {showMap && (
-          <FacilitiesMap
-            facilities={facilities}
-            userLocation={location}
-            onOpen={(id) => navigate('/facilities/' + id + '/view')}
-          />
-        )}
-
-        <div className="space-y-4">
-          {facilities.map((f) => (
-            <div key={f.id} className="bg-white rounded-lg shadow flex flex-col sm:flex-row overflow-hidden">
-              {f.photos.length > 0 && (
-                <img
-                  src={API_URL + f.photos[0].url}
-                  alt={f.name}
-                  className="w-full sm:w-48 h-40 object-cover"
-                />
-              )}
-              <div className="p-4 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-lg font-bold">{f.name}</h3>
-                  {f.distance_km !== null && (
-                    <span className="text-xs font-medium px-2 py-1 rounded bg-blue-100 text-blue-800">
-                      {f.distance_km} km away
-                    </span>
-                  )}
-                </div>
-                <p className="text-sm text-gray-600">{f.address}</p>
-                <p className="text-sm mt-1">PKR {f.price_per_slot.toLocaleString()} per slot</p>
-                {f.review_count > 0 ? (
-                  <p className="text-sm mt-1">
-                    <Stars value={f.avg_rating} /> {f.avg_rating.toFixed(1)}{' '}
-                    <span className="text-gray-500">
-                      ({f.review_count} {f.review_count === 1 ? 'review' : 'reviews'})
-                    </span>
-                  </p>
-                ) : (
-                  <p className="text-sm text-gray-500 mt-1">No reviews yet</p>
-                )}
-                <div className="flex flex-wrap gap-1 mt-2">
-                  {f.sports.map((s) => (
-                    <span key={s} className="text-xs bg-gray-100 px-2 py-1 rounded">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-                <Link
-                  to={'/facilities/' + f.id + '/view'}
-                  className="inline-block mt-3 text-sm text-green-700 font-medium"
-                >
-                  View details and slots
-                </Link>
-              </div>
+        {/* ---------- results ---------- */}
+        <section className="min-w-0">
+          {error && (
+            <div className="alert alert-error" role="alert">
+              <Icon name="alert" className="w-5 h-5 shrink-0" />
+              <span>{error}</span>
             </div>
-          ))}
-        </div>
-      </main>
-    </div>
+          )}
+
+          <div className="flex items-center justify-between mb-4 min-h-6">
+            <p className="text-sm text-muted">
+              {!loading && facilities.length > 0
+                ? facilities.length + (facilities.length === 1 ? ' facility found' : ' facilities found')
+                : ''}
+            </p>
+          </div>
+
+          {showMap && (
+            <div className="mb-6">
+              <FacilitiesMap
+                facilities={facilities}
+                userLocation={location}
+                onOpen={(id) => navigate('/facilities/' + id + '/view')}
+              />
+            </div>
+          )}
+
+          {loading && (
+            <div className={showMap ? 'grid gap-5' : 'grid sm:grid-cols-2 xl:grid-cols-3 gap-5'}>
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <FacilityCardSkeleton key={n} layout={showMap ? 'row' : 'grid'} />
+              ))}
+            </div>
+          )}
+
+          {!loading && !error && facilities.length === 0 && (
+            <div className="card p-12 text-center">
+              <span className="w-16 h-16 rounded-2xl bg-white/5 border border-line grid place-items-center mx-auto text-muted">
+                <Icon name="search" className="w-8 h-8" />
+              </span>
+              <p className="text-2xl font-bold uppercase mt-4">No facilities found</p>
+              <p className="text-muted mt-1">Try a different word, sport or price range.</p>
+              {hasFilters && (
+                <button type="button" onClick={resetFilters} className="btn btn-ghost mt-5">
+                  Clear filters
+                </button>
+              )}
+            </div>
+          )}
+
+          {!loading && facilities.length > 0 && (
+            <div className={showMap ? 'grid gap-5' : 'grid sm:grid-cols-2 xl:grid-cols-3 gap-5'}>
+              {facilities.map((f) => (
+                <FacilityCard key={f.id} facility={f} layout={showMap ? 'row' : 'grid'} />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
   );
 }
 

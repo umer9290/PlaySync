@@ -3,6 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest, apiForm, API_URL } from '../api';
 import { useAuth } from '../context/AuthContext';
 import MapPicker from '../components/MapPicker';
+import Icon from '../components/Icon';
+import SportIcon from '../components/SportIcon';
+import { BackLink, ErrorAlert, NoticeAlert, ListSkeleton } from '../components/ui';
 
 const MAX_PHOTOS = 10;
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -193,74 +196,97 @@ function FacilityForm() {
   }
 
   if (loading) {
-    return <div className="min-h-screen bg-gray-100 p-8 text-gray-500">Loading...</div>;
+    return (
+      <main className="page page-form">
+        <ListSkeleton rows={2} height="h-64" />
+      </main>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 py-8 px-4">
-      <div className="max-w-2xl mx-auto">
-        <Link to="/my-facilities" className="text-sm text-green-700 font-medium">
-          &larr; Back to My Facilities
-        </Link>
+    <main className="page page-form">
+      <Link to="/my-facilities">
+        <BackLink>Back to my facilities</BackLink>
+      </Link>
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow p-8 mt-4">
-          <h1 className="text-2xl font-bold mb-6">{isEdit ? 'Edit facility' : 'Add facility'}</h1>
+      <h1 className="page-title mt-4">{isEdit ? 'Edit facility' : 'Add facility'}</h1>
+      <p className="page-sub mb-8">
+        {isEdit ? 'Update your venue details, photos and location.' : 'Tell players about your venue. An admin approves it before it goes live.'}
+      </p>
 
-          {error && (
-            <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{error}</div>
-          )}
-          {notice && (
-            <div className="bg-yellow-100 text-yellow-800 text-sm p-3 rounded mb-4">{notice}</div>
-          )}
+      <form onSubmit={handleSubmit} className="grid gap-6">
+        <ErrorAlert>{error}</ErrorAlert>
+        <NoticeAlert>{notice}</NoticeAlert>
 
-          <label className="block text-sm font-medium mb-1">Facility name</label>
+        <section className="card p-6 sm:p-7">
+          <h2 className="text-2xl font-bold uppercase mb-5">Basic details</h2>
+
+          <label className="label">Facility name</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+            placeholder="e.g. Karachi Arena Futsal"
+            className="input mb-4"
           />
 
-          <label className="block text-sm font-medium mb-1">Description</label>
+          <label className="label">Description</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            rows={3}
-            className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+            rows={4}
+            placeholder="Facilities, parking, changing rooms, opening hours..."
+            className="input mb-4"
           />
 
-          <label className="block text-sm font-medium mb-1">Address</label>
+          <label className="label">Address</label>
           <input
             type="text"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+            placeholder="Street, area, city"
+            className="input mb-4"
           />
 
-          <label className="block text-sm font-medium mb-1">Price per slot (PKR)</label>
+          <label className="label">Price per slot (PKR)</label>
           <input
             type="number"
             min="0"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+            placeholder="e.g. 4500"
+            className="input"
           />
+        </section>
 
-          <p className="text-sm font-medium mb-2">Sports</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
-            {allSports.map((s) => (
-              <label key={s} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={sports.includes(s)}
-                  onChange={() => toggleSport(s)}
-                />
-                {s}
-              </label>
-            ))}
+        <section className="card p-6 sm:p-7">
+          <h2 className="text-2xl font-bold uppercase mb-5">Sports</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {allSports.map((s) => {
+              const on = sports.includes(s);
+              return (
+                <label
+                  key={s}
+                  className={
+                    'flex items-center gap-3 rounded-xl border px-4 py-3 cursor-pointer transition-all select-none ' +
+                    (on
+                      ? 'border-brand-hot bg-brand/15 shadow-[0_0_0_3px_rgba(255,51,71,0.12)]'
+                      : 'border-line bg-white/[0.03] hover:border-[#4a4a55]')
+                  }
+                >
+                  <input type="checkbox" checked={on} onChange={() => toggleSport(s)} className="sr-only" />
+                  <SportIcon sport={s} className={'w-5 h-5 ' + (on ? 'text-brand-hot' : 'text-muted')} />
+                  <span className="text-sm font-semibold">{s}</span>
+                  {on && <Icon name="check" className="w-4 h-4 ml-auto text-brand-hot" />}
+                </label>
+              );
+            })}
           </div>
+        </section>
 
-          <p className="text-sm font-medium mb-1">Location on the map (optional)</p>
+        <section className="card p-6 sm:p-7">
+          <h2 className="text-2xl font-bold uppercase mb-1">Location on the map</h2>
+          <p className="text-sm text-muted mb-4">Optional. Players can find you by distance when a pin is set.</p>
           <MapPicker
             latitude={latitude}
             longitude={longitude}
@@ -270,72 +296,69 @@ function FacilityForm() {
               setLongitude(lng);
             }}
           />
+        </section>
 
-          <p className="text-sm font-medium mb-2">Photos</p>
+        <section className="card p-6 sm:p-7">
+          <h2 className="text-2xl font-bold uppercase mb-5">Photos</h2>
           {isEdit ? (
-            <div className="mb-6">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3">
+            <div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
                 {photos.map((p) => (
-                  <div key={p.id} className="relative">
-                    <img
-                      src={API_URL + p.url}
-                      alt=""
-                      className="w-full h-28 object-cover rounded"
-                    />
+                  <div key={p.id} className="relative group rounded-xl overflow-hidden border border-line">
+                    <img src={API_URL + p.url} alt="" className="w-full h-32 object-cover" />
                     <button
                       type="button"
                       onClick={() => handleRemovePhoto(p.id)}
                       disabled={photos.length <= 1}
-                      className="absolute top-1 right-1 bg-white text-xs px-2 py-1 rounded shadow disabled:opacity-40"
+                      className="absolute top-2 right-2 btn btn-sm btn-danger !bg-black/70 backdrop-blur-md"
                     >
-                      Remove
+                      <Icon name="trash" className="w-3.5 h-3.5" /> Remove
                     </button>
                   </div>
                 ))}
               </div>
-              <input
-                type="file"
-                multiple
-                accept="image/jpeg,image/png"
-                onChange={handleAddPhotos}
-                className="text-sm"
-              />
-              <p className="text-xs text-gray-500 mt-1">
+              <input type="file" multiple accept="image/jpeg,image/png" onChange={handleAddPhotos} className="text-sm" />
+              <p className="text-xs text-muted mt-2">
                 JPEG or PNG, up to 5 MB each, at most 10 photos. At least one must stay.
               </p>
             </div>
           ) : (
-            <div className="mb-6">
-              <input
-                type="file"
-                multiple
-                accept="image/jpeg,image/png"
-                onChange={handleChoosePhotos}
-                className="text-sm"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                At least one photo. JPEG or PNG, up to 5 MB each, at most 10 photos.
-              </p>
+            <div>
+              <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line hover:border-brand-hot/70 bg-white/[0.02] px-4 py-10 cursor-pointer transition-colors text-center">
+                <Icon name="image" className="w-9 h-9 text-brand-hot" />
+                <span className="font-semibold">Click to choose photos</span>
+                <span className="text-xs text-muted">
+                  At least one photo. JPEG or PNG, up to 5 MB each, at most 10 photos.
+                </span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png"
+                  onChange={handleChoosePhotos}
+                  className="sr-only"
+                />
+              </label>
               {newFiles.length > 0 && (
-                <ul className="text-sm text-gray-700 mt-2 list-disc list-inside">
+                <ul className="mt-4 grid gap-2">
                   {newFiles.map((f) => (
-                    <li key={f.name + f.size}>{f.name}</li>
+                    <li
+                      key={f.name + f.size}
+                      className="flex items-center gap-2 text-sm text-soft rounded-lg bg-white/[0.03] border border-line px-3 py-2"
+                    >
+                      <Icon name="check-circle" className="w-4 h-4 text-ok" /> {f.name}
+                    </li>
                   ))}
                 </ul>
               )}
             </div>
           )}
+        </section>
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="w-full bg-green-600 text-white py-2 rounded font-medium hover:bg-green-700 disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Add facility'}
-          </button>
-        </form>
-      </div>
-    </div>
+        <button type="submit" disabled={saving} className="btn btn-primary btn-lg w-full">
+          {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Add facility'}
+        </button>
+      </form>
+    </main>
   );
 }
 

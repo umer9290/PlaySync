@@ -2,13 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
-import NotificationBell from '../components/NotificationBell';
-
-const statusStyles = {
-  open: 'bg-green-100 text-green-800',
-  full: 'bg-blue-100 text-blue-800',
-  cancelled: 'bg-gray-200 text-gray-700',
-};
+import ConfirmDialog from '../components/ConfirmDialog';
+import Icon from '../components/Icon';
+import SportIcon from '../components/SportIcon';
+import { useToastOn } from '../toast';
+import { PageHeader, EmptyState, ErrorAlert, ListSkeleton, StatusBadge } from '../components/ui';
 
 function dayLabel(iso) {
   return new Date(iso).toLocaleDateString('en-GB', {
@@ -24,7 +22,7 @@ function timeLabel(iso) {
 }
 
 function MyGames() {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const [hosted, setHosted] = useState([]);
   const [joined, setJoined] = useState([]);
@@ -32,6 +30,9 @@ function MyGames() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [ask, setAsk] = useState(null);
+
+  useToastOn(message);
 
   function handleError(err) {
     // login has expired, so go back to the login page
@@ -57,14 +58,17 @@ function MyGames() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleLogout() {
-    logout();
-    navigate('/login');
+  function handleCancel(game) {
+    setAsk({
+      title: 'Cancel this game?',
+      confirmText: 'Cancel game',
+      text: 'Cancel your ' + game.sport + ' game at ' + game.facility_name + '?',
+      run: () => runHandleCancel(game),
+    });
   }
 
-  async function handleCancel(game) {
-    const ok = window.confirm('Cancel your ' + game.sport + ' game at ' + game.facility_name + '?');
-    if (!ok) return;
+  async function runHandleCancel(game) {
+    setAsk(null);
 
     setError('');
     setMessage('');
@@ -81,9 +85,17 @@ function MyGames() {
     }
   }
 
-  async function handleLeave(game) {
-    const ok = window.confirm('Leave this ' + game.sport + ' game at ' + game.facility_name + '?');
-    if (!ok) return;
+  function handleLeave(game) {
+    setAsk({
+      title: 'Leave this game?',
+      confirmText: 'Leave game',
+      text: 'Leave this ' + game.sport + ' game at ' + game.facility_name + '?',
+      run: () => runHandleLeave(game),
+    });
+  }
+
+  async function runHandleLeave(game) {
+    setAsk(null);
 
     setError('');
     setMessage('');
@@ -100,168 +112,160 @@ function MyGames() {
     }
   }
 
-  return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-white shadow">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-green-700">PlaySync</h1>
-          <div className="flex items-center gap-4">
-            <Link to="/search" className="text-sm text-green-700 font-medium">
-              Search facilities
-            </Link>
-            <Link to="/my-bookings" className="text-sm text-green-700 font-medium">
-              My bookings
-            </Link>
-            <Link to="/games" className="text-sm text-green-700 font-medium">
-              Find games
-            </Link>
-            <NotificationBell />
-            <span className="text-sm text-gray-600">{user.full_name}</span>
-            <button
-              onClick={handleLogout}
-              className="text-sm bg-gray-800 text-white px-3 py-1 rounded"
-            >
-              Log out
-            </button>
-          </div>
+  function GameHead({ g }) {
+    const d = new Date(g.start_time);
+    return (
+      <div className="flex gap-4 sm:gap-5">
+        <div className="shrink-0 w-16 h-20 rounded-2xl bg-brand/10 border border-brand/30 flex flex-col items-center justify-center">
+          <span className="text-3xl font-extrabold font-display leading-none">{d.getDate()}</span>
+          <span className="text-xs uppercase tracking-wider text-brand-hot font-bold mt-1">
+            {d.toLocaleDateString('en-GB', { month: 'short' })}
+          </span>
         </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <h2 className="text-2xl font-bold mb-6">My Games</h2>
-
-        {error && <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{error}</div>}
-        {message && (
-          <div className="bg-green-100 text-green-800 text-sm p-3 rounded mb-4">{message}</div>
-        )}
-
-        {loading && <p className="text-gray-500">Loading...</p>}
-
-        {!loading && !error && hosted.length === 0 && joined.length === 0 && (
-          <div className="bg-white rounded-lg shadow p-10 text-center">
-            <p className="text-lg font-medium mb-1">No games yet</p>
-            <p className="text-gray-500 mb-6">
-              Join a game, or post one from a paid booking in My Bookings.
-            </p>
-            <Link
-              to="/games"
-              className="bg-green-600 text-white px-4 py-2 rounded font-medium hover:bg-green-700"
-            >
-              Find games
-            </Link>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-3">
+            <h4 className="text-2xl font-bold leading-tight flex items-center gap-2">
+              <SportIcon sport={g.sport} className="w-6 h-6 text-brand-hot shrink-0" />
+              {g.sport} at {g.facility_name}
+            </h4>
+            <StatusBadge status={g.status} />
           </div>
-        )}
+          <p className="text-sm text-soft mt-1 flex items-center gap-2">
+            <Icon name="clock" className="w-4 h-4 text-muted" />
+            {dayLabel(g.start_time)}, {timeLabel(g.start_time)} - {timeLabel(g.end_time)}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
-        {hosted.length > 0 && (
-          <>
-            <h3 className="text-lg font-bold mb-3">Games I host</h3>
-            <div className="space-y-4 mb-8">
-              {hosted.map((g) => {
-                const upcoming = new Date(g.start_time) > new Date();
-                const canCancel = g.status !== 'cancelled' && upcoming;
-                return (
-                  <div key={g.id} className="bg-white rounded-lg shadow p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="font-bold">
-                        {g.sport} at {g.facility_name}
-                      </h4>
-                      <span
-                        className={
-                          'text-xs font-medium px-2 py-1 rounded capitalize ' +
-                          (statusStyles[g.status] || '')
-                        }
-                      >
-                        {g.status}
+  return (
+    <main className="page page-narrow">
+      <PageHeader
+        title="My games"
+        subtitle="Games you host and games you joined."
+        action={
+          <Link to="/games" className="btn btn-ghost">
+            <Icon name="users" className="w-4 h-4" /> Find games
+          </Link>
+        }
+      />
+
+      <ErrorAlert>{error}</ErrorAlert>
+
+      {loading && <ListSkeleton rows={3} />}
+
+      {!loading && !error && hosted.length === 0 && joined.length === 0 && (
+        <EmptyState icon="whistle" title="No games yet" text="Join a game, or post one from a paid booking in My Bookings.">
+          <Link to="/games" className="btn btn-primary">
+            <Icon name="users" className="w-4 h-4" /> Find games
+          </Link>
+        </EmptyState>
+      )}
+
+      {hosted.length > 0 && (
+        <>
+          <h2 className="text-2xl font-bold uppercase mb-4">Games I host</h2>
+          <div className="grid gap-4 mb-10">
+            {hosted.map((g) => {
+              const upcoming = new Date(g.start_time) > new Date();
+              const canCancel = g.status !== 'cancelled' && upcoming;
+              const pct = Math.min(100, Math.round((g.members.length / Math.max(g.spots_needed, 1)) * 100));
+              return (
+                <div key={g.id} className="card card-hover p-5 sm:p-6">
+                  <GameHead g={g} />
+
+                  <div className="mt-4">
+                    <div className="flex justify-between text-sm mb-1.5">
+                      <span className="text-soft">
+                        {g.members.length} of {g.spots_needed} spots filled
                       </span>
+                      <span className="text-muted">{pct}%</span>
                     </div>
-                    <p className="text-sm text-gray-700 mt-1">
-                      {dayLabel(g.start_time)}, {timeLabel(g.start_time)} - {timeLabel(g.end_time)}
-                    </p>
-                    <p className="text-sm mt-1">
-                      {g.members.length} of {g.spots_needed} spots filled
-                    </p>
-                    {g.note && <p className="text-sm text-gray-600 mt-1">"{g.note}"</p>}
+                    <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                      <div className="h-full rounded-full bg-gradient-to-r from-brand to-brand-hot transition-all" style={{ width: pct + '%' }} />
+                    </div>
+                  </div>
+                  {g.note && <p className="text-sm text-muted mt-3 italic">"{g.note}"</p>}
 
-                    {g.members.length > 0 && (
-                      <div className="mt-3 border-t border-gray-100 pt-3">
-                        <p className="text-sm font-medium mb-1">Players who joined</p>
+                  {g.members.length > 0 && (
+                    <div className="mt-4 border-t border-line pt-4">
+                      <p className="label">Players who joined</p>
+                      <div className="grid gap-2">
                         {g.members.map((m) => (
-                          <p key={m.player_id} className="text-sm text-gray-700">
-                            {m.name} -{' '}
-                            {m.phone ? m.phone : <span className="text-gray-500">no phone number</span>}
-                          </p>
+                          <div key={m.player_id} className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] border border-line px-3 py-2">
+                            <span className="flex items-center gap-2.5 text-sm font-semibold">
+                              <span className="w-7 h-7 rounded-full bg-gradient-to-br from-brand-hot to-brand-deep grid place-items-center text-[11px] font-bold">
+                                {String(m.name || '?').slice(0, 1).toUpperCase()}
+                              </span>
+                              {m.name}
+                            </span>
+                            <span className="text-sm text-soft flex items-center gap-1.5">
+                              <Icon name="phone" className="w-3.5 h-3.5 text-muted" />
+                              {m.phone ? m.phone : <span className="text-muted">no phone number</span>}
+                            </span>
+                          </div>
                         ))}
                       </div>
-                    )}
-
-                    {canCancel && (
-                      <button
-                        onClick={() => handleCancel(g)}
-                        disabled={busyId === g.id}
-                        className="mt-3 text-sm text-red-700 font-medium disabled:opacity-50"
-                      >
-                        {busyId === g.id ? 'Cancelling...' : 'Cancel game'}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {joined.length > 0 && (
-          <>
-            <h3 className="text-lg font-bold mb-3">Games I joined</h3>
-            <div className="space-y-4">
-              {joined.map((g) => {
-                const upcoming = new Date(g.start_time) > new Date();
-                const canLeave = g.status !== 'cancelled' && upcoming;
-                return (
-                  <div key={g.id} className="bg-white rounded-lg shadow p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="font-bold">
-                        {g.sport} at {g.facility_name}
-                      </h4>
-                      <span
-                        className={
-                          'text-xs font-medium px-2 py-1 rounded capitalize ' +
-                          (statusStyles[g.status] || '')
-                        }
-                      >
-                        {g.status}
-                      </span>
                     </div>
-                    <p className="text-sm text-gray-700 mt-1">
-                      {dayLabel(g.start_time)}, {timeLabel(g.start_time)} - {timeLabel(g.end_time)}
-                    </p>
-                    <p className="text-sm mt-1">
-                      Host: {g.host_name} -{' '}
-                      {g.host_phone ? (
-                        g.host_phone
-                      ) : (
-                        <span className="text-gray-500">no phone number</span>
-                      )}
-                    </p>
-                    {g.note && <p className="text-sm text-gray-600 mt-1">"{g.note}"</p>}
+                  )}
 
-                    {canLeave && (
-                      <button
-                        onClick={() => handleLeave(g)}
-                        disabled={busyId === g.id}
-                        className="mt-3 text-sm text-red-700 font-medium disabled:opacity-50"
-                      >
-                        {busyId === g.id ? 'Leaving...' : 'Leave game'}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </main>
-    </div>
+                  {canCancel && (
+                    <button onClick={() => handleCancel(g)} disabled={busyId === g.id} className="btn btn-danger btn-sm mt-5">
+                      {busyId === g.id ? 'Cancelling...' : 'Cancel game'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {joined.length > 0 && (
+        <>
+          <h2 className="text-2xl font-bold uppercase mb-4">Games I joined</h2>
+          <div className="grid gap-4">
+            {joined.map((g) => {
+              const upcoming = new Date(g.start_time) > new Date();
+              const canLeave = g.status !== 'cancelled' && upcoming;
+              return (
+                <div key={g.id} className="card card-hover p-5 sm:p-6">
+                  <GameHead g={g} />
+                  <p className="text-sm text-soft mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span className="flex items-center gap-2">
+                      <Icon name="user" className="w-4 h-4 text-muted" /> Host: <b className="text-ink">{g.host_name}</b>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Icon name="phone" className="w-4 h-4 text-muted" />
+                      {g.host_phone ? g.host_phone : <span className="text-muted">no phone number</span>}
+                    </span>
+                  </p>
+                  {g.note && <p className="text-sm text-muted mt-2 italic">"{g.note}"</p>}
+
+                  {canLeave && (
+                    <button onClick={() => handleLeave(g)} disabled={busyId === g.id} className="btn btn-danger btn-sm mt-5">
+                      {busyId === g.id ? 'Leaving...' : 'Leave game'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(ask)}
+        danger
+        title={ask ? ask.title : ''}
+        confirmText={ask ? ask.confirmText : 'Confirm'}
+        onCancel={() => setAsk(null)}
+        onConfirm={() => ask && ask.run()}
+      >
+        {ask && ask.text}
+      </ConfirmDialog>
+    </main>
   );
 }
 

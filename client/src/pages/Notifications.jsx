@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
-import NotificationBell from '../components/NotificationBell';
+import Icon from '../components/Icon';
+import { PageHeader, BackLink, EmptyState, ErrorAlert, ListSkeleton } from '../components/ui';
 import { timeAgo } from '../timeAgo';
 
 function Notifications() {
@@ -46,11 +47,6 @@ function Notifications() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleLogout() {
-    logout();
-    navigate('/login');
-  }
-
   async function openItem(n) {
     if (!n.is_read) {
       try {
@@ -82,69 +78,59 @@ function Notifications() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-white shadow">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-green-700">PlaySync</h1>
-          <div className="flex items-center gap-4">
-            <NotificationBell />
-            <span className="text-sm text-gray-600">{user.full_name}</span>
-            <button
-              onClick={handleLogout}
-              className="text-sm bg-gray-800 text-white px-3 py-1 rounded"
-            >
-              Log out
+    <main className="page page-narrow">
+      <PageHeader
+        back={
+          <Link to={backPath}>
+            <BackLink>{backText}</BackLink>
+          </Link>
+        }
+        title="Notifications"
+        subtitle="Updates about your bookings, payments and games."
+        action={
+          unread > 0 && (
+            <button onClick={markAllRead} className="btn btn-ghost btn-sm">
+              <Icon name="check" className="w-4 h-4" /> Mark all as read
             </button>
-          </div>
-        </div>
-      </header>
+          )
+        }
+      />
 
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <Link to={backPath} className="text-sm text-green-700 font-medium">
-          &larr; {backText}
-        </Link>
+      <ErrorAlert>{error}</ErrorAlert>
 
-        <div className="flex items-center justify-between mt-4 mb-6">
-          <h2 className="text-2xl font-bold">Notifications</h2>
-          {unread > 0 && (
-            <button onClick={markAllRead} className="text-sm text-green-700 font-medium">
-              Mark all as read
-            </button>
-          )}
-        </div>
+      {loading && <ListSkeleton rows={4} height="h-20" />}
 
-        {error && <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{error}</div>}
+      {!loading && !error && notifications.length === 0 && (
+        <EmptyState icon="bell" title="No notifications yet" text="Updates about your bookings and payments will show up here." />
+      )}
 
-        {loading && <p className="text-gray-500">Loading...</p>}
-
-        {!loading && !error && notifications.length === 0 && (
-          <div className="bg-white rounded-lg shadow p-10 text-center">
-            <p className="text-lg font-medium mb-1">No notifications yet</p>
-            <p className="text-gray-500">
-              Updates about your bookings and payments will show up here.
-            </p>
-          </div>
-        )}
-
-        <div className="space-y-2">
-          {notifications.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => openItem(n)}
+      <div className="grid gap-2.5">
+        {notifications.map((n) => (
+          <button
+            key={n.id}
+            onClick={() => openItem(n)}
+            className={
+              'card card-hover text-left flex items-start gap-4 px-5 py-4 ' +
+              (n.is_read ? '' : '!border-brand/50 !bg-brand/[0.07]')
+            }
+          >
+            <span
               className={
-                'block w-full text-left bg-white rounded-lg shadow px-4 py-3 hover:bg-gray-50 ' +
-                (n.is_read ? '' : 'border-l-4 border-green-600')
+                'w-10 h-10 rounded-xl grid place-items-center shrink-0 ' +
+                (n.is_read ? 'bg-white/5 text-muted' : 'bg-brand/20 text-brand-hot')
               }
             >
-              <p className={'text-sm ' + (n.is_read ? 'text-gray-600' : 'text-gray-900 font-medium')}>
-                {n.message}
-              </p>
-              <p className="text-xs text-gray-500 mt-1">{timeAgo(n.created_at)}</p>
-            </button>
-          ))}
-        </div>
-      </main>
-    </div>
+              <Icon name={n.type.startsWith('match_') ? 'users' : n.type.includes('pay') ? 'card' : 'ticket'} className="w-5 h-5" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className={'block text-sm ' + (n.is_read ? 'text-muted' : 'text-ink font-semibold')}>{n.message}</span>
+              <span className="block text-xs text-muted mt-1">{timeAgo(n.created_at)}</span>
+            </span>
+            {!n.is_read && <span className="w-2.5 h-2.5 rounded-full bg-brand-hot mt-2 shadow-[0_0_10px_#ff3347]" />}
+          </button>
+        ))}
+      </div>
+    </main>
   );
 }
 

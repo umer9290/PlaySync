@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
-import NotificationBell from '../components/NotificationBell';
+import Icon from '../components/Icon';
+import SportIcon from '../components/SportIcon';
+import { PageHeader, BackLink, ErrorAlert, ListSkeleton } from '../components/ui';
 
 function dayLabel(iso) {
   return new Date(iso).toLocaleDateString('en-GB', {
@@ -18,7 +20,7 @@ function timeLabel(iso) {
 }
 
 function CreateGame() {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const bookingId = Number(searchParams.get('booking'));
@@ -71,11 +73,6 @@ function CreateGame() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleLogout() {
-    logout();
-    navigate('/login');
-  }
-
   async function handleSubmit(e) {
     e.preventDefault();
     setFormError('');
@@ -111,97 +108,99 @@ function CreateGame() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-white shadow">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-green-700">PlaySync</h1>
-          <div className="flex items-center gap-4">
-            <Link to="/games" className="text-sm text-green-700 font-medium">
-              Find games
-            </Link>
-            <Link to="/my-games" className="text-sm text-green-700 font-medium">
-              My games
-            </Link>
-            <NotificationBell />
-            <span className="text-sm text-gray-600">{user.full_name}</span>
-            <button
-              onClick={handleLogout}
-              className="text-sm bg-gray-800 text-white px-3 py-1 rounded"
-            >
-              Log out
-            </button>
+    <main className="page page-form">
+      <PageHeader
+        back={
+          <Link to="/my-bookings">
+            <BackLink>Back to my bookings</BackLink>
+          </Link>
+        }
+        title="Find players"
+        subtitle="Post your game and let others join."
+      />
+
+      {loading && <ListSkeleton rows={1} height="h-80" />}
+
+      <ErrorAlert>{error}</ErrorAlert>
+
+      {booking && (
+        <form onSubmit={handleSubmit} className="card p-6 sm:p-8">
+          <div className="flex items-center gap-4 rounded-2xl bg-brand/10 border border-brand/30 p-4 mb-6">
+            <span className="w-12 h-12 rounded-xl bg-brand grid place-items-center shrink-0">
+              <Icon name="ticket" className="w-6 h-6" />
+            </span>
+            <div>
+              <p className="font-bold text-lg leading-tight">{booking.facility_name}</p>
+              <p className="text-sm text-soft">
+                {dayLabel(booking.start_time)}, {timeLabel(booking.start_time)} - {timeLabel(booking.end_time)}
+              </p>
+            </div>
           </div>
-        </div>
-      </header>
 
-      <main className="max-w-xl mx-auto px-4 py-8">
-        <Link to="/my-bookings" className="text-sm text-green-700 font-medium">
-          &larr; Back to my bookings
-        </Link>
-        <h2 className="text-2xl font-bold mt-4 mb-6">Find players for your game</h2>
+          <label className="label">Sport</label>
+          <div className="flex flex-wrap gap-2 mb-5">
+            {sports.map((s) => (
+              <button
+                type="button"
+                key={s}
+                onClick={() => setSport(s)}
+                aria-pressed={sport === s}
+                className={
+                  'chip !px-4 !py-2 transition-all ' +
+                  (sport === s ? '!bg-brand !border-brand !text-white' : 'hover:!border-[#4a4a55] hover:text-white')
+                }
+              >
+                <SportIcon sport={s} className="w-4 h-4" /> {s}
+              </button>
+            ))}
+          </div>
 
-        {loading && <p className="text-gray-500">Loading...</p>}
-
-        {error && <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{error}</div>}
-
-        {booking && (
-          <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow p-4">
-            <p className="font-bold">{booking.facility_name}</p>
-            <p className="text-sm text-gray-700 mb-4">
-              {dayLabel(booking.start_time)}, {timeLabel(booking.start_time)} -{' '}
-              {timeLabel(booking.end_time)}
-            </p>
-
-            <label className="block text-sm font-medium mb-1">Sport</label>
-            <select
-              value={sport}
-              onChange={(e) => setSport(e.target.value)}
-              className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+          <label className="label">How many more players do you need?</label>
+          <div className="flex items-center gap-3 mb-5">
+            <button
+              type="button"
+              className="btn btn-ghost !px-4"
+              aria-label="Fewer players"
+              onClick={() => setSpots(String(Math.max(1, (Number(spots) || 1) - 1)))}
             >
-              {sports.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-
-            <label className="block text-sm font-medium mb-1">
-              How many more players do you need?
-            </label>
+              −
+            </button>
             <input
               type="number"
               min="1"
               max="20"
               value={spots}
               onChange={(e) => setSpots(e.target.value)}
-              className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+              className="input text-center text-lg font-bold !w-24"
             />
-
-            <label className="block text-sm font-medium mb-1">Note (optional)</label>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={300}
-              rows={3}
-              placeholder="For example: friendly game, all levels welcome"
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4"
-            />
-
-            {formError && (
-              <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{formError}</div>
-            )}
-
             <button
-              type="submit"
-              disabled={saving}
-              className="bg-green-600 text-white px-6 py-2 rounded font-medium hover:bg-green-700 disabled:opacity-50"
+              type="button"
+              className="btn btn-ghost !px-4"
+              aria-label="More players"
+              onClick={() => setSpots(String(Math.min(20, (Number(spots) || 0) + 1)))}
             >
-              {saving ? 'Posting...' : 'Post game'}
+              +
             </button>
-          </form>
-        )}
-      </main>
-    </div>
+          </div>
+
+          <label className="label">Note (optional)</label>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={300}
+            rows={3}
+            placeholder="For example: friendly game, all levels welcome"
+            className="input mb-5"
+          />
+
+          {formError && <ErrorAlert>{formError}</ErrorAlert>}
+
+          <button type="submit" disabled={saving} className="btn btn-primary btn-lg w-full">
+            <Icon name="users" className="w-5 h-5" /> {saving ? 'Posting...' : 'Post game'}
+          </button>
+        </form>
+      )}
+    </main>
   );
 }
 

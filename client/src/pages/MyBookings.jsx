@@ -2,15 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../api';
 import { useAuth } from '../context/AuthContext';
-import NotificationBell from '../components/NotificationBell';
+import ConfirmDialog from '../components/ConfirmDialog';
+import Icon from '../components/Icon';
 import Stars from '../components/Stars';
-
-const statusStyles = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  confirmed: 'bg-green-100 text-green-800',
-  cancelled: 'bg-gray-200 text-gray-700',
-  expired: 'bg-red-100 text-red-800',
-};
+import { useToastOn } from '../toast';
+import { PageHeader, EmptyState, ErrorAlert, NoticeAlert, ListSkeleton, StatusBadge } from '../components/ui';
 
 function dayLabel(iso) {
   return new Date(iso).toLocaleDateString('en-GB', {
@@ -26,7 +22,7 @@ function timeLabel(iso) {
 }
 
 function MyBookings() {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [bookings, setBookings] = useState([]);
@@ -41,6 +37,10 @@ function MyBookings() {
   const [comment, setComment] = useState('');
   const [reviewError, setReviewError] = useState('');
   const [savingReview, setSavingReview] = useState(false);
+  const [ask, setAsk] = useState(null);
+  const [filter, setFilter] = useState('all');
+
+  useToastOn(message);
 
   function handleError(err) {
     // login has expired, so go back to the login page
@@ -91,11 +91,6 @@ function MyBookings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleLogout() {
-    logout();
-    navigate('/login');
-  }
-
     // opens the review form under one booking
   function openReview(booking) {
     setReviewingId(booking.id);
@@ -140,7 +135,7 @@ function MyBookings() {
     try {
       const data = await apiRequest('/api/bookings/' + booking.id + '/pay', 'POST');
       // go to Stripe's payment page
-      window.location.href = data.url;
+      window.location.assign(data.url);
     } catch (err) {
       handleError(err);
       setPayingId(null);
@@ -148,11 +143,17 @@ function MyBookings() {
     }
   }
 
-  async function handleCancel(booking) {
-    const ok = window.confirm(
-      'Cancel your booking at ' + booking.facility_name + ' on ' + dayLabel(booking.start_time) + '?'
-    );
-    if (!ok) return;
+  function handleCancel(booking) {
+    setAsk({
+      title: 'Cancel this booking?',
+      confirmText: 'Cancel booking',
+      text: 'Cancel your booking at ' + booking.facility_name + ' on ' + dayLabel(booking.start_time) + '?',
+      run: () => runHandleCancel(booking),
+    });
+  }
+
+  async function runHandleCancel(booking) {
+    setAsk(null);
 
     setError('');
     setMessage('');
@@ -174,186 +175,173 @@ function MyBookings() {
     }
   }
 
+  const shown = filter === 'all' ? bookings : bookings.filter((b) => b.status === filter);
+  const filters = ['all', 'pending', 'confirmed', 'cancelled', 'expired'];
+
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-white shadow">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-green-700">PlaySync</h1>
-          <div className="flex items-center gap-4">
-            <Link to="/search" className="text-sm text-green-700 font-medium">
-              Search facilities
-            </Link>
-            <Link to="/games" className="text-sm text-green-700 font-medium">
-              Find games
-            </Link>
-            <Link to="/my-games" className="text-sm text-green-700 font-medium">
-              My games
-            </Link>
-            <NotificationBell />
-            <span className="text-sm text-gray-600">{user.full_name}</span>
+    <main className="page page-narrow">
+      <PageHeader title="My bookings" subtitle="Pay for held slots, post games and review past matches." />
+
+      <ErrorAlert>{error}</ErrorAlert>
+      <NoticeAlert>{notice}</NoticeAlert>
+
+      {!loading && bookings.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-3">
+          {filters.map((f) => (
             <button
-              onClick={handleLogout}
-              className="text-sm bg-gray-800 text-white px-3 py-1 rounded"
+              type="button"
+              key={f}
+              onClick={() => setFilter(f)}
+              className={
+                'chip !px-4 !py-2 capitalize shrink-0 transition-all ' +
+                (filter === f ? '!bg-brand !border-brand !text-white' : 'hover:!border-[#4a4a55] hover:text-white')
+              }
             >
-              Log out
+              {f}
             </button>
-          </div>
+          ))}
         </div>
-      </header>
+      )}
 
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <h2 className="text-2xl font-bold mb-6">My Bookings</h2>
+      {loading && <ListSkeleton rows={3} />}
 
-        {error && <div className="bg-red-100 text-red-700 text-sm p-3 rounded mb-4">{error}</div>}
-        {notice && (
-          <div className="bg-yellow-100 text-yellow-800 text-sm p-3 rounded mb-4">{notice}</div>
-        )}
-        {message && (
-          <div className="bg-green-100 text-green-800 text-sm p-3 rounded mb-4">{message}</div>
-        )}
+      {!loading && !error && bookings.length === 0 && (
+        <EmptyState icon="ticket" title="You have no bookings yet" text="Find a facility and book a slot.">
+          <Link to="/search" className="btn btn-primary">
+            <Icon name="search" className="w-4 h-4" /> Search facilities
+          </Link>
+        </EmptyState>
+      )}
 
-        {loading && <p className="text-gray-500">Loading...</p>}
+      {!loading && bookings.length > 0 && shown.length === 0 && (
+        <EmptyState icon="ticket" title={'No ' + filter + ' bookings'} />
+      )}
 
-        {!loading && !error && bookings.length === 0 && (
-          <div className="bg-white rounded-lg shadow p-10 text-center">
-            <p className="text-lg font-medium mb-1">You have no bookings yet</p>
-            <p className="text-gray-500 mb-6">Find a facility and book a slot.</p>
-            <Link
-              to="/search"
-              className="bg-green-600 text-white px-4 py-2 rounded font-medium hover:bg-green-700"
-            >
-              Search facilities
-            </Link>
-          </div>
-        )}
-
-        <div className="space-y-4">
-          {bookings.map((b) => {
-            const upcoming = new Date(b.start_time) > new Date();
-            const canPay = b.status === 'pending' && upcoming;
-            const canCancel = (b.status === 'pending' || b.status === 'confirmed') && upcoming;
-            const canReview = b.status === 'confirmed' && new Date(b.end_time) <= new Date();
-            return (
-              <div key={b.id} className="bg-white rounded-lg shadow p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-lg font-bold">{b.facility_name}</h3>
-                  <span
-                    className={
-                      'text-xs font-medium px-2 py-1 rounded capitalize ' +
-                      (statusStyles[b.status] || '')
-                    }
-                  >
-                    {b.status}
+      <div className="grid gap-4">
+        {shown.map((b) => {
+          const upcoming = new Date(b.start_time) > new Date();
+          const canPay = b.status === 'pending' && upcoming;
+          const canCancel = (b.status === 'pending' || b.status === 'confirmed') && upcoming;
+          const canReview = b.status === 'confirmed' && new Date(b.end_time) <= new Date();
+          const d = new Date(b.start_time);
+          return (
+            <div key={b.id} className="card card-hover p-5 sm:p-6">
+              <div className="flex gap-4 sm:gap-5">
+                <div className="shrink-0 w-16 h-20 rounded-2xl bg-brand/10 border border-brand/30 flex flex-col items-center justify-center">
+                  <span className="text-3xl font-extrabold font-display leading-none">{d.getDate()}</span>
+                  <span className="text-xs uppercase tracking-wider text-brand-hot font-bold mt-1">
+                    {d.toLocaleDateString('en-GB', { month: 'short' })}
                   </span>
                 </div>
-                <p className="text-sm text-gray-700 mt-1">
-                  {dayLabel(b.start_time)}, {timeLabel(b.start_time)} - {timeLabel(b.end_time)}
-                </p>
-                <p className="text-sm mt-1">PKR {Number(b.price).toLocaleString()}</p>
-
-                {b.status === 'pending' && (
-                  <p className="text-sm text-yellow-800 mt-2">
-                    Held for you until {timeLabel(b.expires_at)}. Pay to confirm your booking.
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-2xl font-bold leading-tight">{b.facility_name}</h3>
+                    <StatusBadge status={b.status} />
+                  </div>
+                  <p className="text-sm text-soft mt-1 flex items-center gap-2">
+                    <Icon name="clock" className="w-4 h-4 text-muted" />
+                    {dayLabel(b.start_time)}, {timeLabel(b.start_time)} - {timeLabel(b.end_time)}
                   </p>
-                )}
-                {b.status === 'confirmed' && (
-                  <p className="text-sm text-green-800 mt-2">Paid. Your slot is booked.</p>
-                )}
-                {canReview && b.review_rating !== null && (
-                  <p className="text-sm mt-2">
-                    Your rating: <Stars value={b.review_rating} />
-                  </p>
-                )}
-                {canReview && b.review_rating === null && reviewingId !== b.id && (
-                  <button
-                    onClick={() => openReview(b)}
-                    className="mt-3 text-sm text-green-700 font-medium"
-                  >
-                    Write a review
-                  </button>
-                )}
-                {reviewingId === b.id && (
-                  <form onSubmit={submitReview} className="mt-3 border-t border-gray-100 pt-3">
-                    <p className="text-sm font-medium mb-1">Your rating</p>
-                    <div className="flex gap-1 mb-3">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          type="button"
-                          key={n}
-                          onClick={() => setRating(n)}
-                          aria-label={n + ' stars'}
-                          className={'text-2xl ' + (n <= rating ? 'text-yellow-500' : 'text-gray-300')}
-                        >
-                          ★
-                        </button>
-                      ))}
-                    </div>
-                    <textarea
-                      value={comment}
-                      onChange={(e) => setComment(e.target.value)}
-                      maxLength={500}
-                      rows={3}
-                      placeholder="Write a comment (optional)"
-                      className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
-                    />
-                    {reviewError && (
-                      <div className="bg-red-100 text-red-700 text-sm p-2 rounded mt-2">
-                        {reviewError}
-                      </div>
-                    )}
-                    <div className="mt-2 flex items-center gap-4">
-                      <button
-                        type="submit"
-                        disabled={savingReview}
-                        className="bg-green-600 text-white text-sm px-4 py-2 rounded font-medium hover:bg-green-700 disabled:opacity-50"
-                      >
-                        {savingReview ? 'Saving...' : 'Submit review'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setReviewingId(null)}
-                        className="text-sm text-gray-600"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                )}
-
-                <div className="mt-3 flex items-center gap-4">
-                  {canPay && (
-                    <button
-                      onClick={() => handlePay(b)}
-                      disabled={payingId === b.id}
-                      className="bg-green-600 text-white text-sm px-4 py-2 rounded font-medium hover:bg-green-700 disabled:opacity-50"
-                    >
-                      {payingId === b.id ? 'Opening payment...' : 'Pay now'}
-                    </button>
-                  )}
-                  {b.status === 'confirmed' && upcoming && (
-                    <Link
-                      to={'/games/new?booking=' + b.id}
-                      className="text-sm text-green-700 font-medium"
-                    >
-                      Find players
-                    </Link>
-                  )}
-                  {canCancel && (
-                    <button
-                      onClick={() => handleCancel(b)}
-                      disabled={cancellingId === b.id}
-                      className="text-sm text-red-700 font-medium disabled:opacity-50"
-                    >
-                      {cancellingId === b.id ? 'Cancelling...' : 'Cancel booking'}
-                    </button>
-                  )}
+                  <p className="text-lg font-bold mt-1">PKR {Number(b.price).toLocaleString()}</p>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      </main>
-    </div>
+
+              {b.status === 'pending' && (
+                <p className="text-sm text-warn mt-4 flex items-center gap-2">
+                  <Icon name="clock" className="w-4 h-4" />
+                  Held for you until {timeLabel(b.expires_at)}. Pay to confirm your booking.
+                </p>
+              )}
+              {b.status === 'confirmed' && (
+                <p className="text-sm text-ok mt-4 flex items-center gap-2">
+                  <Icon name="check-circle" className="w-4 h-4" /> Paid. Your slot is booked.
+                </p>
+              )}
+              {canReview && b.review_rating !== null && (
+                <p className="text-sm mt-3 text-soft">
+                  Your rating: <Stars value={b.review_rating} />
+                </p>
+              )}
+
+              {reviewingId === b.id && (
+                <form onSubmit={submitReview} className="mt-4 border-t border-line pt-4">
+                  <p className="label">Your rating</p>
+                  <div className="flex gap-1 mb-3">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        type="button"
+                        key={n}
+                        onClick={() => setRating(n)}
+                        aria-label={n + ' stars'}
+                        className={'text-3xl transition-transform hover:scale-110 ' + (n <= rating ? 'text-warn' : 'text-line')}
+                      >
+                        ★
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    maxLength={500}
+                    rows={3}
+                    placeholder="Write a comment (optional)"
+                    className="input"
+                  />
+                  {reviewError && (
+                    <p className="text-sm text-bad mt-2 flex items-center gap-1.5">
+                      <Icon name="alert" className="w-4 h-4" /> {reviewError}
+                    </p>
+                  )}
+                  <div className="mt-3 flex items-center gap-3">
+                    <button type="submit" disabled={savingReview} className="btn btn-primary btn-sm">
+                      {savingReview ? 'Saving...' : 'Submit review'}
+                    </button>
+                    <button type="button" onClick={() => setReviewingId(null)} className="btn btn-ghost btn-sm">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                {canPay && (
+                  <button onClick={() => handlePay(b)} disabled={payingId === b.id} className="btn btn-primary">
+                    <Icon name="card" className="w-5 h-5" />
+                    {payingId === b.id ? 'Opening payment...' : 'Pay now'}
+                  </button>
+                )}
+                {b.status === 'confirmed' && upcoming && (
+                  <Link to={'/games/new?booking=' + b.id} className="btn btn-ghost">
+                    <Icon name="users" className="w-4 h-4" /> Find players
+                  </Link>
+                )}
+                {canReview && b.review_rating === null && reviewingId !== b.id && (
+                  <button onClick={() => openReview(b)} className="btn btn-ghost">
+                    <Icon name="star" className="w-4 h-4" /> Write a review
+                  </button>
+                )}
+                {canCancel && (
+                  <button onClick={() => handleCancel(b)} disabled={cancellingId === b.id} className="btn btn-danger btn-sm ml-auto">
+                    {cancellingId === b.id ? 'Cancelling...' : 'Cancel booking'}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(ask)}
+        danger
+        title={ask ? ask.title : ''}
+        confirmText={ask ? ask.confirmText : 'Confirm'}
+        onCancel={() => setAsk(null)}
+        onConfirm={() => ask && ask.run()}
+      >
+        {ask && ask.text}
+      </ConfirmDialog>
+    </main>
   );
 }
 

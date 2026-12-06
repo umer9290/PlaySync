@@ -3,6 +3,7 @@ const pool = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { expireHolds } = require('../utils/expireHolds');
 const stripe = require('../utils/stripe');
+const { notifyConfirmed, notifyCancelled, notifyRefunded } = require('../utils/notify');
 
 const router = express.Router();
 
@@ -177,6 +178,12 @@ router.patch('/:id/cancel', requireAuth, requireRole('player'), async (req, res)
 
     // close the open payment page, or refund the money if it was paid
     const payment = await settleStripe(booking.stripe_session_id);
+
+    try {
+      await notifyCancelled(pool, bookingId, booking.status === 'confirmed', payment === 'refunded');
+    } catch (e) {
+      console.error('Notification problem:', e.message);
+    }
     res.json({ booking: updated.rows[0], payment: payment });
   } catch (err) {
     await client.query('ROLLBACK');
@@ -352,10 +359,12 @@ router.post('/:id/confirm-payment', requireAuth, requireRole('player'), async (r
     // the money arrived but the booking had already ended, so give it back
     if (booking.status !== 'pending') {
       await settleStripe(booking.stripe_session_id);
-      throw new BookingError(
-        409,
-        'Your payment came after this booking ended, so it was refunded'
-      );
+      // written on this same connection, a second one would wait for our row lock forever
+      await notifyRefunded(client, bookingId);
+      await client.query('COMMIT');
+      return res.status(409).json({
+        message: 'Your payment came after this booking ended, so it was refunded',
+      });
     }
 
     const updated = await client.query(
@@ -365,6 +374,12 @@ router.post('/:id/confirm-payment', requireAuth, requireRole('player'), async (r
     await client.query("UPDATE slots SET status = 'booked' WHERE id = $1", [booking.slot_id]);
 
     await client.query('COMMIT');
+
+    try {
+      await notifyConfirmed(pool, bookingId);
+    } catch (e) {
+      console.error('Notification problem:', e.message);
+    }
     res.json({ booking: updated.rows[0] });
   } catch (err) {
     await client.query('ROLLBACK');

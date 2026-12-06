@@ -2,21 +2,6 @@
 > server@1.0.0 test
 > jest --runInBand --verbose
 
-  console.error
-    â—‡ injected env (11) from .env
-
-    > 1 | require('dotenv').config();
-        |                   ^
-      2 | const express = require('express');
-      3 | const cors = require('cors');
-      4 | const pool = require('./db');
-
-      at W (node_modules/dotenv/dist/index.cjs:6:151)
-      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
-      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
-      at Object.config (index.js:1:19)
-      at Object.require (tests/auth.test.js:2:13)
-
 PASS tests/auth.test.js
   Registration
     âˆš TC-AUTH-01: owner can register with valid details (173 ms)

@@ -142,13 +142,6 @@ There are 274 automated tests. They use the database from your `.env` file and r
 
 The Sprint 2 backlog, the test cases and the user manual were handed in on LMS.
 
-## Known limitations
-
-- Only players can cancel a booking, owners cannot.
-- Payments are confirmed or refunded when the player opens My Bookings again, because Stripe webhooks are not set up.
-- Players are not suspended automatically after repeated cancellations. The admin does it by hand.
-- Owners are not notified when the admin approves, rejects or blocks their facility. They see the status on My Facilities.
-- Logging out clears the token in the browser only. The token stays valid for 8 hours.
 
 ## Repository
 

@@ -1,4 +1,5 @@
-export const API_URL = 'http://localhost:5000';
+// the online address comes from VITE_API_URL when the site is built (Render); on your computer it stays localhost
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 // small helper so every page calls the backend the same way
 export async function apiRequest(path, method = 'GET', body = null) {

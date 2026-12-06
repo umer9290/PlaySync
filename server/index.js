@@ -10,6 +10,7 @@ const searchRoutes = require('./routes/search');
 const bookingRoutes = require('./routes/bookings');
 const notificationRoutes = require('./routes/notifications');
 const reviewRoutes = require('./routes/reviews');
+const matchRoutes = require('./routes/matches');
 const path = require('path');
 
 const app = express();
@@ -26,6 +27,7 @@ app.use('/api/search', searchRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/matches', matchRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'PlaySync server is running!' });

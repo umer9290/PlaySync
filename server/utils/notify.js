@@ -116,4 +116,4 @@ async function notifyRefunded(db, bookingId) {
   );
 }
 
-module.exports = { notify, notifyConfirmed, notifyCancelled, notifyRefunded };
+module.exports = { notify, when, notifyConfirmed, notifyCancelled, notifyRefunded };

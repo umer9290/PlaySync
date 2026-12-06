@@ -4,6 +4,7 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const { expireHolds } = require('../utils/expireHolds');
 const stripe = require('../utils/stripe');
 const { notifyConfirmed, notifyCancelled, notifyRefunded } = require('../utils/notify');
+const { cancelMatchForBooking } = require('../utils/matches');
 
 const router = express.Router();
 
@@ -179,6 +180,13 @@ router.patch('/:id/cancel', requireAuth, requireRole('player'), async (req, res)
 
     // close the open payment page, or refund the money if it was paid
     const payment = await settleStripe(booking.stripe_session_id);
+    
+    // a game posted for this booking is cancelled too
+    try {
+      await cancelMatchForBooking(pool, bookingId);
+    } catch (e) {
+      console.error('Match problem:', e.message);
+    }
 
     try {
       await notifyCancelled(pool, bookingId, booking.status === 'confirmed', payment === 'refunded');

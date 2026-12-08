@@ -21,6 +21,14 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/facilities/:facilityId/slots', slotRoutes);
 app.use('/api/facilities', facilityRoutes);
+// demo photos (seed-...) are served from the repo, so they are still there after the online server restarts
+app.use('/uploads', (req, res, next) => {
+  if (!req.path.startsWith('/seed-')) return next();
+  const name = req.path.slice('/seed-'.length);
+  res.sendFile(name, { root: path.join(__dirname, 'scripts', 'seed-photos') }, (err) => {
+    if (err) next();
+  });
+});
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/admin', adminRoutes);
 app.use('/api/search', searchRoutes);
